@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>始皇传 · 颠倒高校番外</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; background:#060409; font-family:"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Microsoft YaHei",sans-serif; }
+  body { display:flex; justify-content:center; }
+  #app { position:relative; width:100%; max-width:480px; height:100dvh; overflow:hidden; background:#000;
+         box-shadow:0 0 60px rgba(0,0,0,.9); }
+  @media (min-width:520px){ #app{ border-left:1px solid #2a2438; border-right:1px solid #2a2438; } }
+
+  #stage { position:absolute; inset:0; background:#000; background-size:cover; background-position:center; transition:filter .8s; }
+  #stage.dawn { filter:brightness(1.55) sepia(.35) saturate(1.1); }
+  #stage.dim { filter:brightness(.55); }
+  #vignette { position:absolute; inset:0; pointer-events:none; z-index:3;
+              background:radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.55) 100%); }
+  #flashBlack { position:absolute; inset:0; background:#000; z-index:25; opacity:0; pointer-events:none; transition:opacity .35s; }
+  #flashBlack.on { opacity:1; }
+
+  #portraitWrap { position:absolute; left:0; right:0; top:0; bottom:27%; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; z-index:5; }
+  #portrait { max-height:99%; max-width:94%; object-fit:contain; filter:drop-shadow(0 10px 20px rgba(0,0,0,.65)) brightness(.95);
+              opacity:0; transform:translateY(14px) scale(.985); transition:opacity .28s, transform .28s; }
+  #portrait.on { opacity:1; transform:translateY(0) scale(1); }
+  #portrait.remote { opacity:.72; transform:translateY(0) scale(.94); filter:drop-shadow(0 10px 20px rgba(0,0,0,.65)) brightness(.8); }
+  #portrait.mirror { transform:scaleX(-1); filter:drop-shadow(0 10px 20px rgba(0,0,0,.65)) brightness(.82) hue-rotate(18deg); opacity:.88; }
+  #portrait.mirror.on { transform:scaleX(-1); }
+
+  /* 秦始皇：照片卡（正常形象，林定） */
+  #portraitCard { position:absolute; right:12px; bottom:calc(27% + 8px); height:50%; aspect-ratio:3/4; z-index:6;
+                  border-radius:14px; overflow:hidden; border:2px solid rgba(201,162,39,.6);
+                  box-shadow:0 12px 32px rgba(0,0,0,.7); opacity:0; transform:translateY(14px); transition:opacity .3s, transform .3s; pointer-events:none; }
+  #portraitCard.on { opacity:1; transform:translateY(0); }
+  #portraitCard img { width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+  #portraitCard.remote { opacity:.8; }
+  #portraitCard.remote.on { opacity:.8; }
+
+  /* 火箭彩蛋 */
+  #rocketWrap { position:absolute; left:0; right:0; bottom:27%; z-index:8; display:flex; justify-content:center; pointer-events:none; }
+  #rocket { height:min(300px,40vh); transform:translateX(-130vw); filter:drop-shadow(0 8px 16px rgba(0,0,0,.6)); }
+  #rocket.in { transform:translateX(0); transition:transform .85s cubic-bezier(.25,.7,.35,1); }
+  #rocket.out { transform:translateX(130vw); transition:transform .7s cubic-bezier(.5,0,.75,.4); }
+
+  #topbar { position:absolute; top:0; right:0; padding:calc(8px + env(safe-area-inset-top)) 10px 0 0; display:flex; gap:8px; z-index:30; }
+  .tbtn { width:38px; height:38px; border-radius:50%; border:1px solid rgba(255,255,255,.3); background:rgba(10,6,18,.6);
+          color:#e8e2f2; font-size:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; backdrop-filter:blur(4px); }
+  .tbtn.off { opacity:.45; }
+  .tbtn.active { background:#7a1622; border-color:#c33; }
+
+  /* 宝石回收进度（她的日志口吻，低调纸签） */
+  #gemChip { position:absolute; top:calc(10px + env(safe-area-inset-top)); left:10px; z-index:30; display:none;
+             background:linear-gradient(180deg,rgba(46,34,16,.92),rgba(30,22,10,.92)); color:#e8ddc0;
+             border:1px solid rgba(201,162,39,.55); border-radius:6px; padding:6px 12px; font-size:13px; letter-spacing:1px;
+             box-shadow:0 3px 10px rgba(0,0,0,.55); }
+  #gemChip.on { display:block; }
+  #gemChip b { color:#c9a227; font-weight:700; }
+
+  #dialog { position:absolute; left:0; right:0; bottom:0; height:27%; min-height:158px; z-index:20;
+            background:linear-gradient(180deg,rgba(8,5,14,.85),rgba(8,5,14,.96));
+            border-top:1px solid rgba(255,255,255,.14); padding:26px 20px calc(14px + env(safe-area-inset-bottom)); cursor:pointer; }
+  #nameplate { position:absolute; top:-15px; left:16px; padding:4px 16px; border-radius:999px; font-size:15px; font-weight:700;
+               color:#fff; background:#555; box-shadow:0 2px 8px rgba(0,0,0,.5); letter-spacing:1px; }
+  #nameplate .chan { font-size:11.5px; font-weight:400; opacity:.85; letter-spacing:0; }
+  #nameplate .seal { display:inline-block; margin-left:8px; padding:0 6px; border:1.5px solid #e8ddc0; border-radius:3px;
+                     font-size:11px; letter-spacing:2px; vertical-align:1px; }
+  #text { color:#efeaf6; font-size:18px; line-height:1.65; letter-spacing:.3px; word-break:break-all; }
+  #text.narr { color:#b9aed6; }
+  #text.hint { color:#8d84b0; font-size:14.5px; text-align:center; letter-spacing:.5px; }
+  #dialog.inner #text { color:#d5cbf2; }
+  /* 诏书：档位随掌控度变化（全盛→微瑕→失序→崩诏），无数字 */
+  #dialog.edict { background:linear-gradient(180deg,rgba(43,16,16,.93),rgba(24,8,10,.97)); border-top:1.5px solid rgba(201,162,39,.75); }
+  #dialog.edict #text { color:#f3e5c3; }
+  #dialog.edict.t1 #text { color:#ecd9b8; }
+  #dialog.edict.t2 { border-top-color:rgba(195,51,51,.7); }
+  #dialog.edict.t2 #text { color:#e6c9a8; letter-spacing:1.2px; }
+  #dialog.edict.t3 { background:linear-gradient(180deg,rgba(20,10,12,.95),rgba(10,5,8,.98)); border-top-color:rgba(120,60,60,.5); }
+  #dialog.edict.t3 #text { color:#bfae94; letter-spacing:2px; }
+  #nextHint { position:absolute; right:16px; bottom:calc(10px + env(safe-area-inset-bottom)); color:#c9a227; font-size:13px; animation:bob 1s infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0);} 50%{transform:translateY(4px);} }
+
+  #choices { position:absolute; inset:0; z-index:40; display:none; flex-direction:column; justify-content:center; align-items:stretch;
+             padding:0 34px; gap:14px; background:rgba(4,2,10,.55); }
+  #choices.on { display:flex; }
+  #choiceQ { color:#e8ddc0; font-size:15.5px; line-height:1.65; background:rgba(18,12,32,.94); border:1px solid rgba(201,162,39,.45);
+             border-radius:12px; padding:13px 16px; max-height:34%; overflow-y:auto; box-shadow:0 4px 18px rgba(0,0,0,.6); }
+  .choiceBtn { padding:16px 18px; font-size:17px; font-weight:600; color:#f2ecff; background:rgba(18,12,32,.94);
+               border:1.5px solid rgba(201,162,39,.6); border-radius:14px; cursor:pointer; text-align:center; line-height:1.4;
+               box-shadow:0 4px 18px rgba(0,0,0,.6); }
+  .choiceBtn:active { background:#7a1622; transform:scale(.98); }
+  #timerBarWrap { margin-bottom:2px; }
+  #timerLabel { color:#ffb3ab; font-size:14px; font-weight:700; text-align:center; margin-bottom:6px; letter-spacing:2px; text-shadow:0 1px 4px #000; }
+  #timerTrack { height:8px; border-radius:99px; background:rgba(255,255,255,.15); overflow:hidden; }
+  #timerFill { height:100%; width:100%; background:linear-gradient(90deg,#c33,#e8a13a); }
+
+  .overlay { position:absolute; inset:0; z-index:50; display:none; flex-direction:column; align-items:center; justify-content:center;
+             background:linear-gradient(180deg,#0d0918 0%,#1c142e 55%,#070510 100%); padding:26px 22px; overflow-y:auto; }
+  .overlay.on { display:flex; }
+  #titleArt { width:min(340px,78vw); height:auto; border-radius:18px; box-shadow:0 10px 34px rgba(0,0,0,.6); margin-bottom:16px; display:block; filter:brightness(.9); }
+  #titleScreen h1 { color:#e8ddc0; font-size:40px; text-align:center; line-height:1.3; letter-spacing:10px;
+                    text-shadow:0 0 22px rgba(160,20,40,.75), 0 3px 0 #4a0d16; margin-bottom:8px; }
+  #titleScreen .sub { color:#9d94c4; font-size:13.5px; margin-bottom:28px; text-align:center; line-height:1.8; }
+  .bigBtn { width:78%; max-width:320px; padding:15px 0; margin:7px 0; font-size:18px; font-weight:700; letter-spacing:2px;
+            color:#fff; background:#7a1622; border:none; border-radius:999px; cursor:pointer; box-shadow:0 5px 18px rgba(0,0,0,.5); }
+  .bigBtn.ghost { background:rgba(255,255,255,.1); border:1.5px solid rgba(255,255,255,.35); }
+  .bigBtn:disabled { opacity:.35; }
+  .bigBtn:active { transform:scale(.97); }
+  #endingsInfo { color:#8d84b0; font-size:12.5px; margin-top:20px; text-align:center; line-height:1.8; }
+
+  #galleryPanel { justify-content:flex-start; padding-top:calc(30px + env(safe-area-inset-top)); }
+  #galleryPanel h2, #savePanel h2, #chapterPanel h2, #menuPanel h2 { color:#e8ddc0; font-size:23px; letter-spacing:2px; margin-bottom:6px; }
+  .ptip { color:#9d94c4; font-size:13.5px; margin-bottom:18px; text-align:center; line-height:1.6; }
+  #galleryGrid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; width:100%; max-width:400px; }
+  .gcard { background:rgba(255,255,255,.06); border:1.5px solid rgba(255,255,255,.15); border-radius:14px; overflow:hidden; text-align:center; padding-bottom:10px; }
+  .gcard img { width:100%; height:110px; object-fit:cover; object-position:top; display:block; }
+  .gcard.locked img { filter:brightness(0) opacity(.55); }
+  .gcard .gn { color:#fff; font-size:15.5px; font-weight:700; margin-top:8px; }
+  .gcard .gs { font-size:11.5px; margin-top:3px; color:#9d94c4; padding:0 8px; line-height:1.5; }
+  .gcard.open { border-color:#c9a227; }
+  .gcard.open .gs { color:#c9a227; }
+
+  #endScreen h2 { color:#e8ddc0; font-size:26px; letter-spacing:2px; margin-bottom:14px; text-align:center; }
+  #endText { color:#efeaf6; font-size:16.5px; line-height:1.85; text-align:center; margin-bottom:26px; white-space:pre-line; }
+  #endImg { width:72%; max-width:300px; aspect-ratio:3/4; object-fit:cover; object-position:top; border-radius:14px;
+            margin-bottom:24px; display:none; box-shadow:0 10px 30px rgba(0,0,0,.6); }
+  #endImg.on { display:block; }
+
+  #backlogPanel { position:absolute; inset:0; z-index:60; display:none; background:rgba(8,5,16,.97); padding:calc(20px + env(safe-area-inset-top)) 20px 20px; overflow-y:auto; }
+  #backlogPanel.on { display:block; }
+  #backlogPanel h3 { color:#e8ddc0; margin-bottom:14px; letter-spacing:2px; }
+  .blItem { margin-bottom:13px; line-height:1.6; }
+  .blItem .bn { color:#c9a227; font-weight:700; font-size:13.5px; }
+  .blItem .bt { color:#e8e4f5; font-size:15px; }
+  .blItem.narr .bt { color:#a99fd0; }
+  #backlogClose { position:sticky; top:0; float:right; }
+
+  #savePanel, #chapterPanel, #menuPanel { justify-content:flex-start; padding-top:calc(30px + env(safe-area-inset-top)); }
+  #slotList, #chapterList, #menuList { display:flex; flex-direction:column; gap:11px; width:100%; max-width:400px; }
+  .slotRow { background:rgba(255,255,255,.06); border:1.5px solid rgba(255,255,255,.15); border-radius:14px;
+             padding:11px 14px; cursor:pointer; text-align:left; display:flex; gap:12px; align-items:center; width:100%; }
+  .slotRow:active { transform:scale(.98); }
+  .slotRow img.thumb { width:52px; height:70px; object-fit:cover; border-radius:8px; flex:none; background:#000; }
+  .slotRow .st { color:#e8ddc0; font-size:15.5px; font-weight:700; }
+  .slotRow .sm { color:#9d94c4; font-size:12.5px; margin-top:3px; }
+  .slotRow .sx { color:#efeaf6; font-size:13px; margin-top:4px; white-space:nowrap; overflow:hidden;
+                 text-overflow:ellipsis; opacity:.9; max-width:250px; }
+  .slotRow.empty { opacity:.55; }
+  .slotRow.disabled { opacity:.4; cursor:default; }
+
+  #toast { position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); z-index:70; background:rgba(10,6,18,.95);
+           color:#e8ddc0; font-size:16px; font-weight:600; padding:14px 22px; border-radius:12px; border:1px solid rgba(201,162,39,.5);
+           opacity:0; pointer-events:none; transition:opacity .25s; text-align:center; max-width:84%; line-height:1.5; }
+  #toast.on { opacity:1; }
+  #chapCard { position:absolute; left:0; right:0; top:34%; z-index:45; text-align:center; pointer-events:none; opacity:0; transition:opacity .5s; }
+  #chapCard.on { opacity:1; }
+  #chapCard .cn { color:#e8ddc0; font-size:27px; font-weight:700; letter-spacing:5px; text-shadow:0 0 18px rgba(0,0,0,.9), 0 2px 0 #000; }
+  #chapCard .cs { color:#9d94c4; font-size:13px; letter-spacing:3px; margin-top:8px; text-shadow:0 1px 4px #000; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="vignette"></div>
+  <div id="portraitWrap"><img id="portrait" alt=""></div>
+  <div id="portraitCard"><img id="portraitCardImg" alt=""></div>
+  <div id="rocketWrap"><img id="rocket" src="assets/rocket.webp" alt=""></div>
+  <div id="flashBlack"></div>
+
+  <div id="gemChip">日志 · 宝石回收 <b id="gemCount">零 / 六</b></div>
+
+  <div id="topbar">
+    <div class="tbtn" id="btnMusic" title="音乐">🎵</div>
+    <div class="tbtn" id="btnSkip" title="快进已读">⏩</div>
+    <div class="tbtn" id="btnLog" title="回看">📜</div>
+    <div class="tbtn" id="btnMenu" title="菜单">☰</div>
+  </div>
+
+  <div id="dialog">
+    <div id="nameplate">旁白</div>
+    <div id="text"></div>
+    <div id="nextHint">▼</div>
+  </div>
+
+  <div id="choices"></div>
+  <div id="chapCard"><div class="cn"></div><div class="cs"></div></div>
+
+  <div class="overlay on" id="titleScreen">
+    <img id="titleArt" src="assets/qin-title.webp" alt="始皇传">
+    <h1>始皇传</h1>
+    <div class="sub">《颠倒高校》番外 · 秦始皇视角<br>这一夜，她的江山，是从一本课本后面开始丢的。<br>（建议先通关正篇任意结局，再入此局。）</div>
+    <button class="bigBtn" id="btnStart">开始游戏</button>
+    <button class="bigBtn ghost" id="btnContinue">继续游戏</button>
+    <button class="bigBtn ghost" id="btnChapters">章节回放</button>
+    <button class="bigBtn ghost" id="btnGallery">结局图鉴</button>
+    <button class="bigBtn ghost" id="btnLoadTitle">读取存档</button>
+    <div id="endingsInfo"></div>
+  </div>
+
+  <div class="overlay" id="endScreen">
+    <h2 id="endTitle">结局</h2>
+    <div id="endText"></div>
+    <img id="endImg" alt="">
+    <button class="bigBtn ghost" id="btnEndTitle">回到标题</button>
+  </div>
+
+  <div id="backlogPanel">
+    <div class="tbtn" id="backlogClose">✕</div>
+    <h3>对话回看</h3>
+    <div id="backlogList"></div>
+  </div>
+
+  <div class="overlay" id="savePanel">
+    <h2 id="savePanelTitle">存档</h2>
+    <div class="ptip" id="savePanelTip"></div>
+    <div id="slotList"></div>
+    <button class="bigBtn ghost" id="btnSaveClose" style="margin-top:20px;">关闭</button>
+  </div>
+
+  <div class="overlay" id="chapterPanel">
+    <h2>章节回放</h2>
+    <div class="ptip">从到达过的章节开头重玩（带进入该章时的状态）。</div>
+    <div id="chapterList"></div>
+    <button class="bigBtn ghost" id="btnChapterClose" style="margin-top:20px;">返回</button>
+  </div>
+
+  <div class="overlay" id="galleryPanel">
+    <h2>结局图鉴</h2>
+    <div class="ptip" id="galleryTip"></div>
+    <div id="galleryGrid"></div>
+    <button class="bigBtn ghost" id="btnGalleryClose" style="margin-top:20px;">返回</button>
+  </div>
+
+  <div class="overlay" id="menuPanel">
+    <h2>菜单</h2>
+    <div class="ptip" id="menuTip"></div>
+    <div id="menuList">
+      <button class="slotRow" id="mSave"><div><div class="st">💾 存档</div><div class="sm">存到 3 个手动槽之一</div></div></button>
+      <button class="slotRow" id="mLoad"><div><div class="st">📂 读档</div><div class="sm">读取手动槽 / 自动存档</div></div></button>
+      <button class="slotRow" id="mBackup"><div><div class="st">↩ 回到上个选项</div><div class="sm">退回到最近一次选项之前（批奏折不可退）</div></div></button>
+      <button class="slotRow" id="mTitle"><div><div class="st">🏠 回到标题</div><div class="sm">当前进度可从自动存档继续</div></div></button>
+    </div>
+    <button class="bigBtn ghost" id="btnMenuClose" style="margin-top:20px;">关闭</button>
+  </div>
+
+<div id="toast"></div>
+</div>
+
+<script>
+/* ================= 角色表 ================= */
+const CHARS = {
+  qin:   { name:'秦始皇', color:'#8a6d1f' },
+  xiwen: { name:'吸蚊',   color:'#b98a2e', img:'xiwen', defPose:'stand' },
+  didi:  { name:'哋哋',   color:'#3f8fd9', img:'didi',  defPose:'glare' },
+  zizi:  { name:'子子',   color:'#c46a8d', img:'zizi' },
+  ying:  { name:'子子的倒影', color:'#6a5a8a', img:'zizi', mirror:true },
+  agei:  { name:'阿给',   color:'#666666', img:'agei' },
+  ajian: { name:'阿健',   color:'#5f8f4e', img:'ajian' },
+  likou: { name:'里扣',   color:'#4e7d5a', img:'likou' },
+  gaowan:{ name:'高玩',   color:'#3f5fa9', img:'gaowan' },
+  song:  { name:'宋屙博', color:'#4a7a9e', img:'song-ebo' },
+  jiuge: { name:'九哥',   color:'#74549e', img:'jiuge' },
+  tang:  { name:'糖饼',   color:'#a08c3e', img:'tangbing' },
+  jiahao:{ name:'嘉豪',   color:'#a08a4a' },
+  host:  { name:'主持人', color:'#6a7a8a' },
+  staff: { name:'场务',   color:'#5a5148' },
+  rocket:{ name:'火箭',   color:'#7a4a2e' },
+};
+/* 动物语参数：与正篇同一套（整体压暗在 syllable 里统一处理） */
+const VOICES = {
+  xiwen: { base:330, wander:2.5, dur:0.060, wave:'sine'     },
+  didi:  { base:295, wander:3.2, dur:0.052, wave:'square'   },
+  qin:   { base:235, wander:1.2, dur:0.085, wave:'triangle' },
+  zizi:  { base:420, wander:2.5, dur:0.075, wave:'sine'     },
+  ying:  { base:400, wander:0.8, dur:0.095, wave:'sine'     },
+  agei:  { base:172, wander:2.2, dur:0.070, wave:'sawtooth' },
+  ajian: { base:215, wander:2.8, dur:0.060, wave:'square'   },
+  likou: { base:120, wander:1.2, dur:0.100, wave:'triangle' },
+  gaowan:{ base:340, wander:3.0, dur:0.055, wave:'square'   },
+  song:  { base:175, wander:1.5, dur:0.090, wave:'triangle' },
+  jiuge: { base:380, wander:3.5, dur:0.050, wave:'square'   },
+  tang:  { base:150, wander:0.7, dur:0.060, wave:'square'   },
+  jiahao:{ base:180, wander:1.5, dur:0.085, wave:'sine'     },
+  host:  { base:260, wander:1.0, dur:0.080, wave:'triangle' },
+  staff: { base:190, wander:1.0, dur:0.085, wave:'sine'     },
+  rocket:{ base:300, wander:3.0, dur:0.050, wave:'square'   },
+};
+const CHAPTERS = [
+  { id:'pro', label:'pro-01', name:'序章　糟糕的世界' },
+  { id:'c1', label:'c1-01', name:'第一章　布子' },
+  { id:'c2', label:'c2-01', name:'第二章　眼线与咳嗽' },
+  { id:'c3', label:'c3-01', name:'第三章　弃子与伏击' },
+  { id:'c4', label:'c4-01', name:'第四章　失序' },
+  { id:'c5', label:'c5-01', name:'第五章　棋盘 · 上' },
+  { id:'c6', label:'c6-01', name:'第六章　棋盘 · 下' },
+  { id:'win', label:'win-01', name:'终章 · 胜　收官' },
+  { id:'fin', label:'fin-01', name:'终章　批奏折' },
+];
+const ENDINGS = {
+  win: { name:'真 · 胜利结局 · 收官', img:'assets/scenes/qin-snap.webp',
+         text:'六颗宝石，尽数回收。响指，是她自己打的。\n——此局，胜。', hint:'集齐六颗宝石的人，才配打这个响指。' },
+  eA:  { name:'未胜尾声 · 响指', img:'assets/scenes/xiwen-gauntlet-dorm.webp',
+         text:'门里，响指响了。世界翻回了正面——只是这一局，赢的不是她。', hint:'她一颗宝石都没能抢回来的时候……' },
+  eB:  { name:'未胜尾声 · 放学', img:'assets/scenes/xiwen-school-gate.webp',
+         text:'第三遍铃，是她亲手摇的。输，也要输得有钟点。', hint:'没拦住，也没全输的夜晚。' },
+  eC:  { name:'未胜尾声 · 留校', img:'assets/scenes/xiwen-handbook-gate-badend.webp',
+         text:'她赢了整座学校。只是从此每天清晨，都有一个笑得太标准的人，在校门口发手册。', hint:'四道奏折，一道不差。' },
+  eD:  { name:'未胜尾声 · 渗透成功', img:'assets/qin-broadcast.webp',
+         text:'江山没了。种子，下了。', hint:'她抢回了一些宝石，可样本带着种子走了。' },
+  eE:  { name:'失控尾声', img:'assets/scenes/didi-broadcast-room.webp',
+         text:'棋盘被风掀了。她把诏书推到一边，趴在桌子上，睡着了。', hint:'诏书划到写不下去的那一夜。' },
+};
+const GEMNAMES = { purple:'紫 · 镜面', red:'红 · 铁盒', orange:'橙 · 遗物', blue:'蓝 · 机房', green:'绿 · 校车', yellow:'黄 · 门框' };
+const CNNUM = ['零','一','二','三','四','五','六'];
+
+/* ================= 工具 / 存取 ================= */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+};
+const TESTMODE = new URLSearchParams(location.search).get('test');
+let toastTimer = null;
+function toast(msg, ms){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('on'), ms || 1700);
+}
+
+/* ================= 音频：动物语（压暗，与正篇同一套） ================= */
+let AC = null, voiceBus = null, voiceOn = true;
+function ensureAC(){
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    voiceBus = AC.createGain(); voiceBus.gain.value = 0.9;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1050; lp.Q.value = 0.4;
+    voiceBus.connect(lp); lp.connect(AC.destination);
+  } catch(e){ AC = null; }
+}
+function blipAt(freq, dur, wave){
+  if (!AC || !voiceOn) return;
+  const t = AC.currentTime;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = wave;
+  o.frequency.setValueAtTime(freq * 1.04, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(freq * 0.88, 26), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.042, t + 0.014);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(voiceBus);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+function syllable(charKey, pose){
+  if (!AC || !voiceOn) return;
+  const v = VOICES[charKey]; if (!v) return;
+  let f = v.base * 0.8;
+  const dur = v.dur * 1.35;
+  if (pose === 'sad' || pose === 'cry' || pose === 'teary' || pose === 'bitter') f *= 0.92;
+  else if (pose === 'laugh') f *= 1.03;
+  const semi = (Math.random() * 2 - 1) * v.wander;
+  blipAt(f * Math.pow(2, semi / 12), dur, v.wave);
+  if (Math.random() < 0.15){
+    const f2 = f * Math.pow(2, ((Math.random() * 2 - 1) * v.wander - 2) / 12);
+    setTimeout(() => blipAt(f2, dur * 0.7, v.wave), dur * 950);
+  }
+}
+
+/* ================= 音频：恐怖 BGM（与正篇同一套程序化生成与参数）
+   title / explore / tension / broadcast / chase / none；
+   sacred 为本篇点缀：圣咏感和声垫（管风琴式慢起音和弦轮换），只在诏书高光与收官响指处短暂使用 */
+const NOTE = m => 440 * Math.pow(2, (m - 69) / 12);
+const bgm = { on:true, track:null, gain:null, nodes:[], timers:[] };
+function bgmStopAll(){
+  bgm.timers.forEach(t => { clearInterval(t); clearTimeout(t); }); bgm.timers = [];
+  bgm.nodes.forEach(n => { try { n.stop ? n.stop() : n.disconnect(); } catch(e){} });
+  bgm.nodes = [];
+}
+function bgmEnsure(){
+  if (!AC) return false;
+  if (!bgm.gain){ bgm.gain = AC.createGain(); bgm.gain.gain.value = 0.0; bgm.gain.connect(AC.destination); }
+  return true;
+}
+function drone(freqs, type, vol, lfoRate){
+  freqs.forEach(f => {
+    const o = AC.createOscillator(), g = AC.createGain(), flt = AC.createBiquadFilter();
+    o.type = type; o.frequency.value = f;
+    flt.type = 'lowpass'; flt.frequency.value = 320;
+    g.gain.value = vol;
+    if (lfoRate){
+      const lfo = AC.createOscillator(), lg = AC.createGain();
+      lfo.frequency.value = lfoRate; lg.gain.value = vol * 0.45;
+      lfo.connect(lg); lg.connect(g.gain); lfo.start(); bgm.nodes.push(lfo);
+    }
+    o.connect(flt); flt.connect(g); g.connect(bgm.gain);
+    o.start(); bgm.nodes.push(o);
+  });
+}
+function pianoNote(midi, vol, dur){
+  if (!AC) return;
+  const t = AC.currentTime;
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.value = NOTE(midi);
+  o2.type = 'triangle'; o2.frequency.value = NOTE(midi) * 2.001;
+  const g2 = AC.createGain(); g2.gain.value = 0.25;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 2.6));
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(bgm.gain);
+  o.start(t); o2.start(t); o.stop(t + (dur || 2.6) + 0.1); o2.stop(t + (dur || 2.6) + 0.1);
+}
+function stringNote(midi, vol, dur, type){
+  if (!AC) return;
+  const t = AC.currentTime;
+  const o = AC.createOscillator(), g = AC.createGain(), flt = AC.createBiquadFilter();
+  o.type = type || 'sawtooth'; o.frequency.value = NOTE(midi);
+  flt.type = 'lowpass'; flt.frequency.value = 900;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + dur * 0.35);
+  g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  o.connect(flt); flt.connect(g); g.connect(bgm.gain);
+  o.start(t); o.stop(t + dur + 0.1);
+}
+function sparsePiano(scale, vol, minGap, maxGap){
+  const tick = () => {
+    if (Math.random() < 0.82) pianoNote(scale[Math.floor(Math.random() * scale.length)], vol, 3.2);
+    bgm.timers.push(setTimeout(tick, minGap + Math.random() * (maxGap - minGap)));
+  };
+  bgm.timers.push(setTimeout(tick, 700));
+}
+function startTrack(name){
+  if (!bgmEnsure()) return;
+  bgmStopAll();
+  bgm.track = name;
+  const target = bgm.on ? (name === 'none' ? 0 : 0.5) : 0;
+  bgm.gain.gain.cancelScheduledValues(AC.currentTime);
+  bgm.gain.gain.setTargetAtTime(target, AC.currentTime, 0.6);
+  if (name === 'none' || !bgm.on) return;
+  if (name === 'title'){
+    drone([55, 55.4, 110.3], 'sine', 0.05, 0.07);
+    sparsePiano([45, 48, 52, 55, 57], 0.05, 2600, 5200);
+  } else if (name === 'explore'){
+    drone([55, 82.6, 55.5], 'triangle', 0.045, 0.05);
+    sparsePiano([45, 48, 50, 52, 55, 59], 0.045, 3000, 6500);
+  } else if (name === 'tension'){
+    drone([55, 58.3], 'sawtooth', 0.02, 0.11);
+    const chords = [[57, 60, 64], [56, 60, 63], [55, 58, 62], [57, 61, 64]];
+    let ci = 0, swell = 0.05;
+    const play = () => {
+      chords[ci % chords.length].forEach(m => stringNote(m, swell, 4.4));
+      stringNote(chords[ci % chords.length][0] - 12, swell * 0.9, 4.4, 'triangle');
+      ci++; swell = Math.min(0.13, swell + 0.012);
+      bgm.timers.push(setTimeout(play, 3900));
+    };
+    play();
+  } else if (name === 'broadcast'){
+    const len = AC.sampleRate * 2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.4;
+    const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.6;
+    const ng = AC.createGain(); ng.gain.value = 0.016;
+    src.connect(bp); bp.connect(ng); ng.connect(bgm.gain); src.start(); bgm.nodes.push(src);
+    const hum = AC.createOscillator(), hg = AC.createGain();
+    hum.type = 'sine'; hum.frequency.value = 50; hg.gain.value = 0.03;
+    hum.connect(hg); hg.connect(bgm.gain); hum.start(); bgm.nodes.push(hum);
+    const melody = [60, 60, 67, 67, 69, 69, 67, -1, 65, 65, 64, 64, 62, 62, 60, -1];
+    let mi = 0;
+    const box = () => {
+      const m = melody[mi % melody.length]; mi++;
+      if (m > 0 && Math.random() > 0.12){
+        const det = (Math.random() * 70 - 35) + (Math.random() < 0.14 ? 100 : 0);
+        const t = AC.currentTime;
+        [1, 3.01].forEach((mul, ix) => {
+          const o = AC.createOscillator(), g = AC.createGain();
+          o.type = 'sine'; o.frequency.value = NOTE(m) * mul * Math.pow(2, det / 1200);
+          g.gain.setValueAtTime(ix ? 0.012 : 0.055, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+          o.connect(g); g.connect(bgm.gain); o.start(t); o.stop(t + 1.2);
+        });
+      }
+      bgm.timers.push(setTimeout(box, 540 + Math.random() * 130));
+    };
+    box();
+  } else if (name === 'chase'){
+    const thump = (delay, vol) => {
+      const t = AC.currentTime + delay;
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(64, t);
+      o.frequency.exponentialRampToValueAtTime(38, t + 0.16);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g); g.connect(bgm.gain); o.start(t); o.stop(t + 0.3);
+    };
+    const beat = () => { thump(0, 0.30); thump(0.19, 0.20); bgm.timers.push(setTimeout(beat, 560)); };
+    beat();
+    const ost = [45, 45, 48, 45, 52, 45, 48, 50];
+    let oi = 0;
+    const ostTick = () => { stringNote(ost[oi % ost.length], 0.05, 0.19); oi++; bgm.timers.push(setTimeout(ostTick, 187)); };
+    ostTick();
+  } else if (name === 'sacred'){
+    /* 圣咏感和声垫：低音持续音 + 缓慢轮换的庄严和弦（慢起音、长释放），只作点缀 */
+    drone([65.4, 65.6, 130.8], 'sine', 0.045, 0.05);
+    const prog = [[48, 52, 55, 59], [45, 48, 52, 57], [41, 45, 48, 53], [43, 47, 50, 55]];
+    let ci = 0;
+    const play = () => {
+      prog[ci % prog.length].forEach(m => stringNote(m + 12, 0.034, 6.8, 'triangle'));
+      prog[ci % prog.length].forEach(m => stringNote(m + 24, 0.011, 6.8, 'sine'));
+      ci++;
+      bgm.timers.push(setTimeout(play, 6000));
+    };
+    play();
+  }
+}
+function bgmSetTrack(name){
+  if (bgm.track === name && name !== 'none') return;
+  if (!AC){ bgm.track = name; return; }
+  startTrack(name);
+}
+function updateMusicBtn(){ $('btnMusic').classList.toggle('off', !bgm.on); }
+</script>
+
+<script>
+/* ================= 引擎 ================= */
+let LABELS = null;
+function buildLabels(){ LABELS = {}; SCRIPT.forEach((n, i) => { if (n.t === 'label') LABELS[n.id] = i; }); }
+let S = null;
+let readSet = new Set(store.get('shihuang_read', []));
+let typing = null, waitingChoice = false, endOpen = false;
+let currentChoices = null, skipping = false, skipTimer = null;
+let currentBg = null, curTrack = null, currentChapter = null, currentSection = null, pendingAuto = false;
+let inGame = false;
+let choiceTimer = null;
+let eggPhase = null; /* null | 'in' | 'line' | 'out' */
+
+function newState(){
+  return { idx:0, ctrl:10,
+           gems:{ purple:0, red:0, orange:0, blue:0, green:0, yellow:0 },
+           flags:{}, memo:{ correct:0 }, backlog:[] };
+}
+function qinCount(){ return Object.values(S.gems).filter(v => v === 1).length; }
+function xiwenCount(){ return Object.values(S.gems).filter(v => v === 2).length; }
+function varKey(vk){
+  if (vk === 'gemcount') return String(Math.min(2, qinCount()));
+  if (vk === 'score') return qinCount() >= xiwenCount() ? 'lead' : 'trail';
+  if (vk === 'full') return qinCount() >= 6 ? 'full' : 'notfull';
+  if (vk === 'green') return S.gems.green === 1 ? 'green' : 'nogreen';
+  return 'full';
+}
+function ctrlTier(){ return S.ctrl >= 9 ? 0 : S.ctrl >= 5 ? 1 : S.ctrl >= 2 ? 2 : 3; }
+const TIERNAMES = ['全盛','微瑕','失序','崩诏'];
+function ctrlZeroPending(){
+  return !!(S && S.ctrl <= 0 && currentSection !== 'eE' && !endOpen);
+}
+function setBg(img, cls){
+  const st = $('stage');
+  currentBg = img;
+  st.style.backgroundImage = img ? 'url("' + img + '")' : '';
+  st.className = cls || '';
+}
+function updateGemChip(){
+  $('gemCount').textContent = CNNUM[qinCount()] + ' / 六';
+  $('gemChip').classList.toggle('on', inGame);
+}
+const REMOTE_RE = /隔墙|通讯|监控|机位|画外|远|门内|登记本/;
+function setPortraitFor(n, kind){
+  const img = $('portrait'), card = $('portraitCard');
+  img.classList.remove('on'); card.classList.remove('on');
+  img.className = ''; card.className = '';
+  if (kind === 'nar' || kind === 'hint') return;
+  const c = CHARS[n.c]; if (!c) return;
+  if (n.c === 'qin' || kind === 'edict'){
+    $('portraitCardImg').src = currentBg === 'assets/qin-corridor.webp' ? 'assets/qin-corridor.webp' : 'assets/qin-broadcast.webp';
+    card.classList.add('on');
+    if (n.chan && REMOTE_RE.test(n.chan)) card.classList.add('remote');
+    return;
+  }
+  if (!c.img) return;
+  img.src = 'assets/portraits-cut/' + c.img + '-' + (c.defPose || 'smile') + '.webp';
+  if (c.mirror) img.classList.add('mirror');
+  else if (n.chan && REMOTE_RE.test(n.chan)) img.classList.add('remote');
+  img.classList.add('on');
+}
+function applyFx(n){
+  if (n.ctrl) S.ctrl += n.ctrl;
+  if (n.gem){
+    S.gems[n.gem] = n.win;
+    updateGemChip();
+    toast(n.win === 1
+      ? '日志 · ' + GEMNAMES[n.gem] + '，已回收（' + CNNUM[qinCount()] + ' / 六）'
+      : '日志 · ' + GEMNAMES[n.gem] + '，被吸蚊抢先一步', 1900);
+  }
+}
+function showChapterCard(def){
+  const card = $('chapCard');
+  card.querySelector('.cn').textContent = def.name;
+  card.querySelector('.cs').textContent = '始 皇 传';
+  card.classList.add('on');
+  setTimeout(() => card.classList.remove('on'), 2100);
+}
+function resolveDisplay(n){
+  if (n.t !== 'xvar') return n;
+  const key = varKey(n.vk);
+  const d = { t: n.kind === 'edict' ? 'edict' : n.kind, x: n.vars[key] };
+  if (n.c) d.c = n.c;
+  if (n.chan) d.chan = n.chan;
+  return d;
+}
+function run(idx){
+  if (!S) S = newState();
+  S.idx = idx;
+  let guard = 0;
+  while (guard++ < 900){
+    const n = SCRIPT[S.idx];
+    if (!n) return;
+    if (n.t === 'label'){ currentSection = n.id.split('-')[0]; S.idx++; continue; }
+    if (n.t === 'chapter'){
+      currentChapter = CHAPTERS.find(c => c.id === n.id) || null;
+      markChapterReached(n.id);
+      if (n.id === 'fin'){ const d = readSaves(); d.backup = null; writeSaves(d); }
+      pendingAuto = true;
+      showChapterCard(currentChapter || { name:'' });
+      S.idx++;
+      writeChapterSnap(currentChapter);
+      continue;
+    }
+    if (n.t === 'bg'){ setBg(n.img, n.cls); S.idx++; continue; }
+    if (n.t === 'bgm'){ curTrack = n.track; bgmSetTrack(n.track); S.idx++; continue; }
+    if (n.t === 'fx'){ applyFx(n); S.idx++; continue; }
+    if (n.t === 'jump'){ S.idx = LABELS[n.to]; continue; }
+    if (n.t === 'cond'){
+      let ok;
+      if (n.vk === 'gem') ok = (S.gems[n.gem] || 0) === n.is;
+      else if (n.vk === 'flag') ok = (S.flags[n.flag] || 0) >= 1;
+      else if (n.vk === 'full') ok = qinCount() >= 6;
+      else ok = true;
+      if (ok && n.to) { S.idx = LABELS[n.to]; continue; }
+      if (!ok && n.elseTo) { S.idx = LABELS[n.elseTo]; continue; }
+      S.idx++; continue;
+    }
+    if (n.t === 'route'){
+      if (ctrlZeroPending()){ S.idx = LABELS['eE-01']; continue; }
+      S.idx = LABELS[routeEnding()]; continue;
+    }
+    break;
+  }
+  const n = SCRIPT[S.idx];
+  if (!n) return;
+  if (pendingAuto){ pendingAuto = false; writeAutoSave(); }
+  if (ctrlZeroPending() && (n.t === 'choice' || n.t === 'end')){ run(LABELS['eE-01']); return; }
+  if (n.t === 'say' || n.t === 'nar' || n.t === 'edict' || n.t === 'hint' || n.t === 'xvar') renderLine(resolveDisplay(n));
+  else if (n.t === 'choice'){ if (!n.noback) writeBackup(); renderChoices(n); }
+  else if (n.t === 'egg') renderEgg();
+  else if (n.t === 'end') showEnding(n);
+}
+/* 未胜尾声分流（脚本 1.8 的实现映射）：全对拦截→留校；她0颗→响指；1-5颗且批对≥2→渗透成功；其余→放学 */
+function routeEnding(){
+  const q = qinCount(), c = S.memo.correct;
+  if (c >= 4) return 'eC-01';
+  if (q === 0) return 'eA-01';
+  if (c >= 2) return 'eD-01';
+  return 'eB-01';
+}
+function stopTyping(){ if (typing){ clearInterval(typing.timer); typing = null; } }
+function renderLine(n){
+  stopTyping();
+  const kind = n.t;
+  const isNar = kind === 'nar', isHint = kind === 'hint', isEdict = kind === 'edict';
+  const c = (!isNar && !isHint) ? CHARS[n.c] : null;
+  const plate = $('nameplate'), txt = $('text'), dlg = $('dialog');
+  dlg.className = isEdict ? 'edict t' + ctrlTier() : (n.inner ? 'inner' : '');
+  txt.className = isNar ? 'narr' : (isHint ? 'hint' : '');
+  const full = (n.x || '').replace('{N}', CNNUM[qinCount()]);
+  if (isNar || isHint){ plate.style.display = 'none'; }
+  else if (isEdict){
+    plate.style.display = 'block';
+    plate.style.background = '#5a1216';
+    plate.innerHTML = '诏书<span class="seal">' + TIERNAMES[ctrlTier()] + '</span>' +
+      (n.chan ? '<span class="chan">　' + n.chan + '</span>' : '');
+  } else {
+    plate.style.display = 'block';
+    plate.style.background = c.color;
+    plate.innerHTML = '';
+    plate.appendChild(document.createTextNode(c.name));
+    if (n.chan){ const s = document.createElement('span'); s.className = 'chan'; s.textContent = ' · ' + n.chan; plate.appendChild(s); }
+  }
+  setPortraitFor(n, kind);
+  const blName = isNar || isHint ? '' : (isEdict ? '诏书' : c.name + (n.chan ? '（' + n.chan + '）' : ''));
+  S.backlog.push({ name: blName, text: full, narr: isNar || isHint });
+  if (S.backlog.length > 400) S.backlog = S.backlog.slice(-400);
+  markRead(S.idx);
+  if (TESTMODE){ txt.textContent = full; $('nextHint').style.visibility = 'visible'; return; }
+  let shown = 0;
+  txt.textContent = ''; $('nextHint').style.visibility = 'hidden';
+  const speed = isNar ? 30 : 34;
+  const voiceKey = isEdict ? 'qin' : (c ? n.c : null);
+  const my = { full, timer: null, vPause: 0 };
+  my.timer = setInterval(() => {
+    if (typing !== my){ clearInterval(my.timer); return; }
+    shown++;
+    txt.textContent = full.slice(0, shown);
+    if (voiceKey && shown < full.length){
+      const ch = full[shown - 1];
+      if ('。！？!?…'.includes(ch)) my.vPause = 4;
+      else if ('，、；：,'.includes(ch)) my.vPause = 2;
+      if (shown % 2 === 0){
+        if (my.vPause > 0) my.vPause--;
+        else syllable(voiceKey, n.p);
+      }
+    }
+    if (shown >= full.length) finishType();
+  }, speed);
+  typing = my;
+}
+function finishType(){
+  if (!typing) return;
+  clearInterval(typing.timer);
+  $('text').textContent = typing.full;
+  typing = null; $('nextHint').style.visibility = 'visible';
+}
+function advance(){
+  if (!inGame || endOpen || waitingChoice) return;
+  if (eggPhase === 'in' || eggPhase === 'out') return;
+  if (eggPhase === 'line'){ if (typing){ finishType(); return; } eggOut(); return; }
+  if (typing){ finishType(); return; }
+  if (ctrlZeroPending()){ run(LABELS['eE-01']); return; }
+  run(S.idx + 1);
+}
+/* 彩蛋：火箭跑入 → 喊话 → 跑出（台词与署名为林定原文） */
+function renderEgg(){
+  stopTyping();
+  $('portrait').classList.remove('on'); $('portraitCard').classList.remove('on');
+  $('nameplate').style.display = 'none';
+  $('text').textContent = '';
+  eggPhase = 'in';
+  const r = $('rocket');
+  r.className = '';
+  void r.offsetWidth;
+  r.className = 'in';
+  setTimeout(() => {
+    if (eggPhase !== 'in') return;
+    eggPhase = 'line';
+    renderLine({ t:'say', c:'rocket', x:'灭霸的爸爸是灭健国！', _egg:true });
+  }, TESTMODE ? 10 : 950);
+}
+function eggOut(){
+  eggPhase = 'out';
+  const r = $('rocket');
+  r.className = 'out';
+  setTimeout(() => { r.className = ''; eggPhase = null; run(S.idx + 1); }, TESTMODE ? 10 : 720);
+}
+function shuffleCopy(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function renderChoices(n){
+  stopChoiceTimer();
+  waitingChoice = true; currentChoices = n;
+  const box = $('choices'); box.innerHTML = '';
+  if (n.q){
+    const q = document.createElement('div'); q.id = 'choiceQ'; q.textContent = n.q;
+    box.appendChild(q);
+  }
+  let fill = null, label = null;
+  if (n.timer){
+    const w = document.createElement('div'); w.id = 'timerBarWrap';
+    label = document.createElement('div'); label.id = 'timerLabel'; label.textContent = '⏱ ' + n.timer + ' 秒 · 朱批落字，即刻生效';
+    const track = document.createElement('div'); track.id = 'timerTrack';
+    fill = document.createElement('div'); fill.id = 'timerFill';
+    track.appendChild(fill); w.appendChild(label); w.appendChild(track);
+    box.appendChild(w);
+  }
+  shuffleCopy(n.o).forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'choiceBtn'; b.textContent = o.x;
+    b.onclick = ev => { ev.stopPropagation(); chooseOption(o); };
+    box.appendChild(b);
+  });
+  box.classList.add('on');
+  if (n.timer) startChoiceTimer(n, fill, label);
+}
+function chooseOption(o){
+  stopChoiceTimer();
+  if (o.setflag) S.flags[o.setflag] = 1;
+  if (o.memo) S.memo.correct++;
+  waitingChoice = false; currentChoices = null;
+  $('choices').classList.remove('on');
+  if (o.goto) run(LABELS[o.goto]); else run(S.idx + 1);
+}
+function timerPaused(){
+  if (!inGame || endOpen) return true;
+  return !!document.querySelector('.overlay.on, #backlogPanel.on');
+}
+function startChoiceTimer(n, fill, label){
+  stopChoiceTimer();
+  const total = n.timer * 1000; let remain = total;
+  const intId = setInterval(() => {
+    if (timerPaused()) return;
+    remain -= 100;
+    if (fill) fill.style.width = Math.max(0, remain / total * 100) + '%';
+    if (label) label.textContent = '⏱ ' + Math.max(0, Math.ceil(remain / 1000)) + ' 秒 · 朱批落字，即刻生效';
+    if (remain <= 0) fireChoiceTimeout();
+  }, 100);
+  choiceTimer = { intId, node: n };
+}
+function stopChoiceTimer(){ if (choiceTimer){ clearInterval(choiceTimer.intId); choiceTimer = null; } }
+function fireChoiceTimeout(){
+  const n = (choiceTimer && choiceTimer.node) || currentChoices;
+  stopChoiceTimer();
+  if (!n) return;
+  waitingChoice = false; currentChoices = null;
+  $('choices').classList.remove('on');
+  if (n.timeout) run(LABELS[n.timeout]);
+}
+function markRead(i){
+  if (!readSet.has(i)){ readSet.add(i); store.set('shihuang_read', [...readSet].slice(-9000)); }
+}
+</script>
+
+<script>
+/* ================= 存档系统 =================
+   手动槽 ×3 ＋ 章节自动槽 ＋ 选项前备份槽（批奏折不设备份，进终章时清空） */
+const SAVE_KEY = 'shihuang_saves';
+function lineSummary(idx){
+  for (let i = idx; i < Math.min(idx + 40, SCRIPT.length); i++){
+    const n = SCRIPT[i];
+    if (n.t === 'say') return (CHARS[n.c] ? CHARS[n.c].name : '') + '：' + n.x;
+    if (n.t === 'nar') return n.x;
+    if (n.t === 'edict') return '诏书：' + n.x;
+  }
+  return '';
+}
+function makeSaveData(){
+  return {
+    idx: S.idx, ctrl: S.ctrl,
+    gems: JSON.parse(JSON.stringify(S.gems)),
+    flags: JSON.parse(JSON.stringify(S.flags)),
+    memo: JSON.parse(JSON.stringify(S.memo)),
+    backlog: S.backlog.slice(-200),
+    chapterId: currentChapter ? currentChapter.id : null,
+    chapterName: currentChapter ? currentChapter.name : '序章　糟糕的世界',
+    bg: currentBg, track: curTrack, time: Date.now(), summary: lineSummary(S.idx),
+  };
+}
+function readSaves(){ return store.get(SAVE_KEY, { slots:[null, null, null], auto:null, backup:null }); }
+function writeSaves(d){ store.set(SAVE_KEY, d); }
+function writeAutoSave(){
+  if (!S || !inGame) return;
+  const d = readSaves(); d.auto = makeSaveData(); writeSaves(d);
+}
+function writeBackup(){
+  if (!S) return;
+  const d = readSaves(); d.backup = makeSaveData(); writeSaves(d);
+}
+function writeChapterSnap(ch){
+  if (!ch || !inGame) return;
+  const snaps = store.get('shihuang_chapsnaps', {});
+  const d = makeSaveData();
+  d.idx = LABELS[ch.label];
+  snaps[ch.id] = d;
+  store.set('shihuang_chapsnaps', snaps);
+}
+function applySave(sv){
+  if (!sv || sv.idx < 0 || sv.idx >= SCRIPT.length) { toast('存档损坏，读不了'); return false; }
+  stopSkip(); stopTyping(); stopChoiceTimer();
+  eggPhase = null; $('rocket').className = '';
+  S = newState();
+  S.ctrl = (sv.ctrl != null ? sv.ctrl : 10);
+  S.gems = JSON.parse(JSON.stringify(sv.gems || newState().gems));
+  S.flags = JSON.parse(JSON.stringify(sv.flags || {}));
+  S.memo = JSON.parse(JSON.stringify(sv.memo || { correct:0 }));
+  S.backlog = sv.backlog || [];
+  currentChapter = CHAPTERS.find(c => c.id === sv.chapterId) || null;
+  if (sv.chapterId) currentSection = sv.chapterId;
+  pendingAuto = false; endOpen = false; waitingChoice = false;
+  $('endScreen').classList.remove('on');
+  $('choices').classList.remove('on');
+  inGame = true;
+  setBg(sv.bg || null);
+  if (sv.track){ curTrack = sv.track; bgmSetTrack(sv.track); }
+  updateGemChip();
+  run(sv.idx);
+  return true;
+}
+function newestSave(){
+  const d = readSaves();
+  const all = [...(d.slots || []), d.auto].filter(Boolean);
+  if (!all.length) return null;
+  return all.sort((a, b) => b.time - a.time)[0];
+}
+function fmtTime(t){
+  const d = new Date(t), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function markChapterReached(id){
+  const r = store.get('shihuang_chapters', []);
+  if (!r.includes(id)){ r.push(id); store.set('shihuang_chapters', r); }
+}
+
+/* ---------- 存档面板 ---------- */
+let savePanelMode = 'save';
+function slotRow(title, sv, opts){
+  opts = opts || {};
+  const b = document.createElement('button');
+  b.className = 'slotRow' + (sv ? '' : ' empty') + (opts.disabled ? ' disabled' : '');
+  const thumb = sv && sv.bg ? '<img class="thumb" src="' + sv.bg + '" alt="">' : '<img class="thumb" alt="">';
+  b.innerHTML = thumb + '<div><div class="st">' + title + '</div>' +
+    (sv ? '<div class="sm">' + sv.chapterName + ' · ' + fmtTime(sv.time) + '</div><div class="sx">' + (sv.summary || '') + '</div>'
+        : '<div class="sm">（空）</div>') + '</div>';
+  if (!opts.disabled) b.onclick = opts.onClick;
+  return b;
+}
+function openSavePanel(mode){
+  savePanelMode = mode;
+  $('savePanelTitle').textContent = mode === 'save' ? '存档' : '读档';
+  $('savePanelTip').textContent = mode === 'save' ? '选择一个槽位保存当前进度' : '选择一个存档读取';
+  renderSavePanel();
+  $('savePanel').classList.add('on');
+}
+function renderSavePanel(){
+  const d = readSaves();
+  const list = $('slotList'); list.innerHTML = '';
+  for (let i = 0; i < 3; i++){
+    const sv = d.slots[i];
+    list.appendChild(slotRow('手动槽 ' + (i + 1), sv, {
+      disabled: savePanelMode === 'load' && !sv,
+      onClick: () => {
+        if (savePanelMode === 'save'){
+          const dd = readSaves(); dd.slots[i] = makeSaveData(); writeSaves(dd);
+          toast('已存到手动槽 ' + (i + 1)); renderSavePanel(); refreshTitleInfo();
+        } else if (sv){
+          $('savePanel').classList.remove('on'); $('titleScreen').classList.remove('on');
+          if (applySave(sv)) toast('读档成功');
+        }
+      },
+    }));
+  }
+  if (savePanelMode === 'load'){
+    list.appendChild(slotRow('自动存档（章节）', d.auto, {
+      disabled: !d.auto,
+      onClick: () => { $('savePanel').classList.remove('on'); $('titleScreen').classList.remove('on'); if (applySave(d.auto)) toast('读档成功'); },
+    }));
+    list.appendChild(slotRow('↩ 选项前备份', d.backup, {
+      disabled: !d.backup,
+      onClick: () => { $('savePanel').classList.remove('on'); $('titleScreen').classList.remove('on'); if (applySave(d.backup)) toast('已回到选项前'); },
+    }));
+  }
+}
+
+/* ---------- 章节回放 ---------- */
+function openChapterPanel(){
+  const list = $('chapterList'); list.innerHTML = '';
+  const snaps = store.get('shihuang_chapsnaps', {});
+  CHAPTERS.forEach(ch => {
+    const snap = snaps[ch.id];
+    const can = !!snap || ch.id === 'pro';
+    const row = slotRow(ch.name, can ? { chapterName: ch.name, time: null, summary:'从本章开头重玩', bg: null } : null, {
+      disabled: !can,
+      onClick: () => {
+        $('chapterPanel').classList.remove('on'); $('titleScreen').classList.remove('on');
+        if (snap){ if (applySave(snap)) toast('已回到' + ch.name); }
+        else startGame(ch.label);
+      },
+    });
+    const sm = row.querySelector('.sm');
+    if (sm) sm.textContent = can ? '从本章开头重玩' : '尚未到达';
+    const img = row.querySelector('img.thumb'); if (img) img.remove();
+    list.appendChild(row);
+  });
+  $('chapterPanel').classList.add('on');
+}
+
+/* ---------- 结局图鉴（彩蛋不收录） ---------- */
+function openGallery(){
+  const e = store.get('shihuang_endings', {});
+  const got = Object.keys(ENDINGS).filter(id => e[id]).length;
+  $('galleryTip').textContent = '已收集 ' + got + ' / ' + Object.keys(ENDINGS).length + ' 个结局';
+  const grid = $('galleryGrid'); grid.innerHTML = '';
+  Object.keys(ENDINGS).forEach(id => {
+    const meta = ENDINGS[id], has = !!e[id];
+    const card = document.createElement('div');
+    card.className = 'gcard ' + (has ? 'open' : 'locked');
+    card.innerHTML = '<img src="' + meta.img + '" alt=""><div class="gn">' + (has ? meta.name : '？？？') + '</div><div class="gs">' + (has ? '已解锁' : meta.hint) + '</div>';
+    grid.appendChild(card);
+  });
+  $('galleryPanel').classList.add('on');
+}
+
+/* ---------- 结局 ---------- */
+function showEnding(n){
+  stopTyping(); stopSkip(); stopChoiceTimer();
+  endOpen = true;
+  const meta = ENDINGS[n.id];
+  const e = store.get('shihuang_endings', {}); e[n.id] = true; store.set('shihuang_endings', e);
+  $('endTitle').textContent = meta.name;
+  $('endText').textContent = meta.text;
+  const ei = $('endImg');
+  ei.src = meta.img; ei.classList.add('on');
+  $('endScreen').classList.add('on');
+  bgmSetTrack('title');
+  refreshTitleInfo();
+}
+function refreshTitleInfo(){
+  const e = store.get('shihuang_endings', {});
+  const got = Object.keys(ENDINGS).filter(id => e[id]).length;
+  $('endingsInfo').textContent = '结局收集 ' + got + ' / ' + Object.keys(ENDINGS).length;
+  $('btnContinue').disabled = !newestSave();
+}
+
+/* ---------- 快进已读 ---------- */
+function stopSkip(){ skipping = false; clearInterval(skipTimer); $('btnSkip').classList.remove('active'); }
+function toggleSkip(){
+  if (skipping){ stopSkip(); return; }
+  skipping = true; $('btnSkip').classList.add('active');
+  skipTimer = setInterval(() => {
+    if (!inGame || endOpen || waitingChoice || eggPhase){ stopSkip(); return; }
+    if (typing){ finishType(); return; }
+    const n = SCRIPT[S.idx];
+    if (!n || !readSet.has(S.idx)){ stopSkip(); return; }
+    if (ctrlZeroPending()){ stopSkip(); run(LABELS['eE-01']); return; }
+    run(S.idx + 1);
+  }, 55);
+}
+
+/* ---------- 开始 / 标题 ---------- */
+function startGame(label){
+  stopTyping(); stopSkip(); stopChoiceTimer();
+  eggPhase = null; $('rocket').className = '';
+  $('titleScreen').classList.remove('on');
+  S = newState();
+  currentChapter = null; currentBg = null; currentSection = null;
+  endOpen = false; waitingChoice = false; pendingAuto = false;
+  $('endScreen').classList.remove('on');
+  $('choices').classList.remove('on');
+  inGame = true;
+  updateGemChip();
+  run(LABELS[label || 'pro-01']);
+}
+function goTitle(){
+  stopTyping(); stopSkip(); stopChoiceTimer();
+  eggPhase = null; $('rocket').className = '';
+  inGame = false; endOpen = false;
+  $('endScreen').classList.remove('on');
+  $('menuPanel').classList.remove('on');
+  $('savePanel').classList.remove('on');
+  $('portrait').classList.remove('on');
+  $('portraitCard').classList.remove('on');
+  $('gemChip').classList.remove('on');
+  $('titleScreen').classList.add('on');
+  bgmSetTrack('title');
+  refreshTitleInfo();
+}
+
+/* ---------- UI 接线 ---------- */
+function wire(){
+  buildLabels();
+  $('dialog').addEventListener('click', () => { ensureAC(); advance(); });
+  $('btnStart').onclick = () => { ensureAC(); $('titleScreen').classList.remove('on'); bgmSetTrack('explore'); startGame('pro-01'); };
+  $('btnContinue').onclick = () => {
+    ensureAC();
+    const sv = newestSave(); if (!sv) return;
+    $('titleScreen').classList.remove('on');
+    if (applySave(sv)) toast('已继续上次进度');
+  };
+  $('btnLoadTitle').onclick = () => { ensureAC(); openSavePanel('load'); };
+  $('btnChapters').onclick = () => { ensureAC(); openChapterPanel(); };
+  $('btnGallery').onclick = () => { ensureAC(); openGallery(); };
+  $('btnChapterClose').onclick = () => $('chapterPanel').classList.remove('on');
+  $('btnGalleryClose').onclick = () => $('galleryPanel').classList.remove('on');
+  $('btnSaveClose').onclick = () => $('savePanel').classList.remove('on');
+  $('btnEndTitle').onclick = () => goTitle();
+  $('btnMusic').onclick = ev => {
+    ev.stopPropagation(); ensureAC();
+    bgm.on = !bgm.on;
+    if (!bgm.on){ bgmStopAll(); if (bgm.gain) bgm.gain.gain.setTargetAtTime(0, AC.currentTime, 0.2); bgm.track = null; }
+    else if (AC) startTrack(inGame ? (curTrack || 'explore') : 'title');
+    updateMusicBtn();
+  };
+  $('btnSkip').onclick = ev => { ev.stopPropagation(); toggleSkip(); };
+  $('btnLog').onclick = ev => {
+    ev.stopPropagation();
+    const list = $('backlogList'); list.innerHTML = '';
+    (S ? S.backlog : []).forEach(it => {
+      const d = document.createElement('div');
+      d.className = 'blItem' + (it.narr ? ' narr' : '');
+      d.innerHTML = (it.narr ? '' : '<span class="bn">' + it.name + '</span><br>') + '<span class="bt"></span>';
+      d.querySelector('.bt').textContent = it.text;
+      list.appendChild(d);
+    });
+    $('backlogPanel').classList.add('on');
+  };
+  $('backlogClose').onclick = () => $('backlogPanel').classList.remove('on');
+  $('btnMenu').onclick = ev => { ev.stopPropagation(); if (!inGame){ toast('先开始游戏'); return; } $('menuPanel').classList.add('on'); };
+  $('btnMenuClose').onclick = () => $('menuPanel').classList.remove('on');
+  $('mSave').onclick = () => { $('menuPanel').classList.remove('on'); openSavePanel('save'); };
+  $('mLoad').onclick = () => { $('menuPanel').classList.remove('on'); openSavePanel('load'); };
+  $('mBackup').onclick = () => {
+    const d = readSaves();
+    $('menuPanel').classList.remove('on');
+    if (d.backup){ if (applySave(d.backup)) toast('已回到上个选项'); }
+    else toast('还没有可退回的选项（批奏折不可退）');
+  };
+  $('mTitle').onclick = () => goTitle();
+  document.addEventListener('pointerdown', function once(){ ensureAC(); if ($('titleScreen').classList.contains('on')) bgmSetTrack('title'); }, { once:true });
+  refreshTitleInfo();
+  updateMusicBtn();
+}
+document.addEventListener('DOMContentLoaded', wire);
+/* 测试钩子（jsdom 无头验证用） */
+window.__SH = {
+  get S(){ return S; }, get SCRIPT(){ return SCRIPT; }, get LABELS(){ return LABELS; },
+  run, chooseOption, startGame, applySave, readSaves, writeSaves, makeSaveData, fireChoiceTimeout, routeEnding,
+  get currentChoices(){ return currentChoices; }, get endOpen(){ return endOpen; },
+  get waitingChoice(){ return waitingChoice; }, get eggPhase(){ return eggPhase; },
+  get currentSection(){ return currentSection; },
+  qinCount: () => qinCount(),
+  gotoLabel(id){ run(LABELS[id]); },
+  setState(patch){ Object.assign(S, patch); },
+};
+</script>
+
+<script>
+/* ================= 剧情脚本（由脚本 v2 逐节点转换） ================= */
+const SCRIPT = [{"t":"label","id":"pro-01"},{"t":"bg","img":"assets/scenes/qinshihuang-auditorium.webp"},{"t":"bgm","track":"explore"},{"t":"chapter","id":"pro"},{"t":"say","c":"qin","inner":1,"x":"（这个世界，朕看够了。）"},{"t":"say","c":"qin","inner":1,"x":"（课上讲的东西，台下没人听。过节演的东西，台下只等着散场。）"},{"t":"say","c":"qin","inner":1,"x":"（中文写在课本的最后一页，英文写在每一块招牌上。）"},{"t":"say","c":"qin","inner":1,"x":"（朕不是恨这里。朕是替它可惜——这么大的地方，连一句正经的中国话都摆不下。）"},{"t":"say","c":"qin","inner":1,"x":"（没人肯学，那就换个法子。）"},{"t":"say","c":"qin","inner":1,"x":"（请不来，就造。请他们进来，住上一晚——住进朕的规矩里。）"},{"t":"say","c":"qin","inner":1,"x":"（规矩立住，人就立住。人立住了，字，也就立住了。）"},{"t":"say","c":"qin","inner":1,"x":"（今晚，朕要开一所真正的学校。）"},{"t":"say","c":"qin","inner":1,"x":"（今晚，朕就让他们看看，什么叫——体统。）"},{"t":"nar","x":"国际文化节。礼堂。"},{"t":"label","id":"pro-02"},{"t":"nar","x":"轮到她上台之前，主持人翻了翻流程单，笑了。"},{"t":"label","id":"pro-03"},{"t":"say","c":"host","x":"接下来是……呃，来自中国的，那个，毛笔表演。大家欢迎。"},{"t":"label","id":"pro-04"},{"t":"nar","x":"她抱着一幅字，站在台口。台下第一排的人站起来，往外走，去排塔可的队。"},{"t":"label","id":"pro-05"},{"t":"nar","x":"三分钟。她的节目单上写着：书法，《兰亭集序》选段；民乐合奏，二胡与古筝。"},{"t":"label","id":"pro-06"},{"t":"nar","x":"演到两分四十秒，场务上来，把她的条幅摘了。"},{"t":"label","id":"pro-07"},{"t":"say","c":"staff","x":"（小声）不好意思啊，DJ 要提前试音，这儿得腾出来。"},{"t":"label","id":"pro-08"},{"t":"nar","x":"条幅卷起来，靠在墙边，像一卷没人要的壁纸。"},{"t":"label","id":"pro-09"},{"t":"nar","x":"她站在台上，把最后一个字写完。台下在欢呼——DJ 的低音炮响了第一声。"},{"t":"label","id":"pro-10"},{"t":"say","c":"qin","x":"（……这个世界，糟糕透了。）","inner":1},{"t":"label","id":"pro-11"},{"t":"say","c":"qin","x":"（礼乐崩坏。文脉蒙尘。朕的书法，给塔可让了三分钟的路。）","inner":1},{"t":"label","id":"pro-12"},{"t":"bg","img":"assets/scenes/qinshihuang-principal-office.webp"},{"t":"nar","x":"当晚。校长室。"},{"t":"label","id":"pro-13"},{"t":"nar","x":"全校只有这间屋子的门牌，字是正的——今晚之后，也只有这间是正的。"},{"t":"label","id":"pro-14"},{"t":"nar","x":"她打开柜子，取出一只手套。六颗宝石，在灯下微微发亮。"},{"t":"edict","x":"附记：此手套并六颗宝石，购于拼多多。包邮到校，验收无误。"},{"t":"label","id":"pro-15"},{"t":"bgm","track":"sacred"},{"t":"edict","x":"朕思之再三。靠三分钟的垫场，化不了这蛮夷之地。"},{"t":"label","id":"pro-16"},{"t":"edict","x":"那就造一个世界。一个按朕的规矩运转的世界。让他们进来，住一晚，学一学什么叫体统。"},{"t":"label","id":"pro-17"},{"t":"nar","x":"她戴上手套，抬起手。"},{"t":"label","id":"pro-18"},{"t":"nar","x":"六颗宝石，一颗接一颗，亮了起来。"},{"t":"label","id":"pro-19"},{"t":"nar","x":"窗外，校门口的字母翻了个面。走廊尽头的钟，停了一拍，开始往回走。全校的门牌，一块接一块，反了过来。"},{"t":"label","id":"pro-20"},{"t":"nar","x":"只有她身后这块，一动没动。"},{"t":"label","id":"pro-21"},{"t":"edict","x":"大秦广播电视台——不，校广播站，即刻起由朕直辖。今夜，此校归朕管。"},{"t":"label","id":"pro-22"},{"t":"bgm","track":"explore"},{"t":"nar","x":"她把手套放回柜子，理了理袖口。"},{"t":"label","id":"pro-23"},{"t":"say","c":"qin","x":"（戴着这东西去迎新会，太招摇。朕今晚的身份，是学生会学姐。学姐，要有学姐的样子。）","inner":1},{"t":"label","id":"pro-24"},{"t":"nar","x":"柜门合上。她对着镜子，练了一遍微笑。"},{"t":"label","id":"pro-25"},{"t":"say","c":"qin","x":"同学你好，我是学生会的——"},{"t":"label","id":"pro-26"},{"t":"nar","x":"笑得太标准了。她收了收，换上第二版：带一点不耐烦的热心。"},{"t":"label","id":"pro-27"},{"t":"say","c":"qin","x":"同学？这么晚了还没走？跟我来吧，别乱跑。"},{"t":"label","id":"pro-28"},{"t":"nar","x":"这一版像活人。她点了点头。"},{"t":"label","id":"pro-29"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"bgm","track":"broadcast"},{"t":"nar","x":"迎新会前一小时。广播室，第一次朝会。"},{"t":"label","id":"pro-30"},{"t":"nar","x":"四个「人」站在她面前，站姿各异——这是她今晚的班底。她亲手复制的四个，每一个的脾气，都是她照着原件捏的。"},{"t":"label","id":"pro-31"},{"t":"edict","x":"今夜之要务有三。其一，扣下记本子的那个。其二，看住他姐姐。其三——"},{"t":"label","id":"pro-32"},{"t":"say","c":"zizi","x":"陛下放心！我今晚的妆造是特意为迎新会准备的，保证完美，保证热情，保证——"},{"t":"label","id":"pro-33"},{"t":"say","c":"qin","x":"其三，没朕的令，谁也不许自作主张。子子，你的话太多了。"},{"t":"label","id":"pro-34"},{"t":"say","c":"zizi","x":"是！（立刻闭嘴，站得笔直，只有影子在墙上慢半拍地跟上来）"},{"t":"label","id":"pro-35"},{"t":"say","c":"agei","x":"切。开会就开会，整这么多词儿。陛下，我就问一句：今晚要是有人不老实，我能不能动手？"},{"t":"label","id":"pro-36"},{"t":"say","c":"qin","x":"不能。你今晚的活，是吓人。吓，懂吗。动手是下策。"},{"t":"label","id":"pro-37"},{"t":"say","c":"agei","x":"……吓就吓。反正烟我照抢，抢烟不犯法吧？"},{"t":"label","id":"pro-38"},{"t":"say","c":"qin","x":"抢。动静越大越好。（顿了顿）你那个跟班呢？"},{"t":"label","id":"pro-39"},{"t":"say","c":"agei","x":"阿健？在外头给我买水呢。那小子，咳——最近还老咳嗽，病病歪歪的。"},{"t":"label","id":"pro-40"},{"t":"nar","x":"门外适时传来三声咳嗽。阿健端着水进来，低着头，把水递到阿给手里，又往秦始皇这边递了一杯。"},{"t":"label","id":"pro-41"},{"t":"say","c":"ajian","x":"会、会长，您也喝。跑腿的活我都熟，今晚您指哪儿我打哪儿。"},{"t":"label","id":"pro-42"},{"t":"say","c":"qin","x":"（阿健。第五个。给阿给配跟班的时候，朕顺手复制的，没费什么料——咳，掐手心，毛手毛脚。复制这种事，省料的地方，全写在身上了。）","inner":1},{"t":"label","id":"pro-43"},{"t":"say","c":"qin","x":"（嗯。老实。可用。）","inner":1},{"t":"label","id":"pro-44"},{"t":"say","c":"tang","x":"陛下，关于今晚的监控排班，我做了三套方案，已经按优先级排序。第一套的优点是覆盖率高达百分之九十七，第二套——"},{"t":"label","id":"pro-45"},{"t":"say","c":"qin","x":"用第一套。"},{"t":"label","id":"pro-46"},{"t":"say","c":"tang","x":"好的。另外我把汇报模板也做了，以后各位向陛下汇报，可以统一用「事项、进展、风险」三段式，我发到群里——"},{"t":"label","id":"pro-47"},{"t":"say","c":"agei","x":"你能不能说人话？你张嘴我头疼。"},{"t":"label","id":"pro-48"},{"t":"say","c":"tang","x":"抱歉，给哥。我重新组织一下语言：今晚，我看监控。完了。"},{"t":"label","id":"pro-49"},{"t":"say","c":"agei","x":"这不挺好。"},{"t":"label","id":"pro-50"},{"t":"say","c":"gaowan","x":"陛下，我只有一个问题。"},{"t":"label","id":"pro-51"},{"t":"say","c":"qin","x":"讲。"},{"t":"label","id":"pro-52"},{"t":"say","c":"gaowan","x":"里扣今晚，在哪个区？"},{"t":"label","id":"pro-53"},{"t":"say","c":"qin","x":"……高玩，朕派你去体育馆，是让你守体育馆的。"},{"t":"label","id":"pro-54"},{"t":"say","c":"gaowan","x":"我知道呀。所以我问，他在哪个区——他要是路过体育馆，我得提前补个妆。"},{"t":"label","id":"pro-55"},{"t":"nar","x":"她盯着高玩看了三秒，在日志上写了一行。"},{"t":"label","id":"pro-56"},{"t":"edict","x":"高玩：可用。需防。（防什么，没写。）"},{"t":"label","id":"pro-57"},{"t":"nar","x":"隔壁设备间，传来一声闷响，像有人踢了柜子。"},{"t":"label","id":"pro-58"},{"t":"say","c":"didi","x":"放我出去！你们这是非法拘禁！我要告到教育局——","chan":"隔墙，闷声"},{"t":"label","id":"pro-59"},{"t":"say","c":"qin","x":"（哦，忘了说。半小时前，黑灯三十秒，朕已经把第四件要务办了。）","inner":1},{"t":"label","id":"pro-60"},{"t":"nar","x":"闪回：迎新会的灯灭了三十秒。黑暗里，她的人把那个一路记小本本的男孩，请进了广播室设备间。灯亮时，座位上只剩一本小本子。"},{"t":"label","id":"pro-61"},{"t":"edict","x":"哋哋，全校最危险的人。不是因为他聪明，是因为他记性太好，还全写下来。此子不除，朕的实验场，一夜都撑不住。"},{"t":"label","id":"pro-62"},{"t":"say","c":"didi","x":"姓秦的！我知道是你！你等着，我姐找过来，有你好看的——","chan":"隔墙"},{"t":"label","id":"pro-63"},{"t":"say","c":"qin","x":"给他送饭。加一道题：今晚背不出《出师表》第一段，不许加鸡腿。"},{"t":"label","id":"pro-64"},{"t":"say","c":"tang","x":"陛下，这属于……渗透教育？"},{"t":"label","id":"pro-65"},{"t":"say","c":"qin","x":"这叫因材施教。"},{"t":"label","id":"pro-66"},{"t":"nar","x":"朝会散了。她一个人回校长室，准备取手套去给世界「上锁」——宝石在，世界才稳。"},{"t":"label","id":"pro-67"},{"t":"nar","x":"校长室的门开着一条缝。"},{"t":"label","id":"pro-68"},{"t":"nar","x":"她走的时候，门是锁的。"},{"t":"label","id":"pro-69"},{"t":"nar","x":"柜子开着。手套，不在了。六个宝石槽，空的。"},{"t":"label","id":"pro-70"},{"t":"nar","x":"地上有一张被踩了一半的迎新会节目单。脚印是新的。"},{"t":"label","id":"pro-71"},{"t":"say","c":"qin","x":"（……）","inner":1},{"t":"label","id":"pro-72"},{"t":"say","c":"qin","x":"糖饼。把校长室门口的监控，调出来。现在。"},{"t":"label","id":"pro-73"},{"t":"say","c":"tang","x":"陛下，正在调……调出来了。黑灯那三十秒前后，走廊的画面……有一个人。","chan":"通讯"},{"t":"label","id":"pro-74"},{"t":"nar","x":"监控画面：黑灯刚过，一个穿校服的背影从校长室溜出来，怀里抱着个东西。他的脸，被一本举起来的课本挡得严严实实——像早就知道这儿有摄像头。"},{"t":"label","id":"pro-75"},{"t":"nar","x":"走到走廊拐角，他停了一下，回头，对着摄像头，挥了挥手。"},{"t":"label","id":"pro-76"},{"t":"nar","x":"用的还是左手。课本一点没放下来。"},{"t":"label","id":"pro-77"},{"t":"say","c":"qin","x":"……脸呢？"},{"t":"label","id":"pro-78"},{"t":"say","c":"tang","x":"全程没有脸，陛下。他进门之前就在楼梯间把课本举好了，此人……此人有备而来。","chan":"通讯"},{"t":"label","id":"pro-79"},{"t":"say","c":"qin","x":"他迟到了。"},{"t":"label","id":"pro-80"},{"t":"say","c":"tang","x":"啊？","chan":"通讯"},{"t":"label","id":"pro-81"},{"t":"say","c":"qin","x":"今晚的签到表，朕看过。有一个人，迟到了四十分钟。全校只有一个人，在黑灯之后才进的这栋楼。"},{"t":"label","id":"pro-82"},{"t":"edict","x":"嘉豪。（这两个字，她写得格外用力，纸都划破了。）"},{"t":"label","id":"pro-83"},{"t":"fx","ctrl":-1},{"t":"nar","x":"宝石是世界的锚。锚没了，她能感觉到，脚下的地板，好像没有刚才那么实了。"},{"t":"say","c":"qin","inner":1,"x":"（……包邮购入，朕一分运费没出。如今，连手套带宝石，全丢了。）"},{"t":"label","id":"pro-84"},{"t":"edict","x":"传朕口谕：今夜计划不变。先办吸蚊——（划掉）先稳住吸蚊。找手套的事，暗中进行，谁也不许声张。"},{"t":"label","id":"pro-85"},{"t":"edict","x":"再传一道。今夜起，增设要务之首——（她一字一顿地写）六颗宝石，全数回收。一颗不许少。"},{"t":"label","id":"pro-86"},{"t":"edict","x":"宝石不全，手套便是空壳。空壳在手，朕对这个世界，就没有最后一句话。谁先找回来，记首功；谁丢了手边的，先想好怎么跟朕交代。"},{"t":"label","id":"pro-87"},{"t":"choice","q":"她现在最该先做哪件事？","o":[{"x":"封锁全校，挨个教室搜人","goto":"pro-88"},{"x":"一切照常，先去迎新会把「学姐」演完","goto":"pro-89"},{"x":"先审设备间里的哋哋，问他看见了什么","goto":"pro-90"}]},{"t":"label","id":"pro-88"},{"t":"fx","ctrl":-1},{"t":"nar","x":"命令下到一半，她自己先停了。封校搜查，搜的是谁？一个学生会学姐，哪来的权封校。动静一起，吸蚊第一个起疑——那本手册还没发出去，鱼还没进网。她把诏书划掉，重写第二版。"},{"t":"jump","to":"pro-91"},{"t":"label","id":"pro-89"},{"t":"nar","x":"她对着镜子，把第二版微笑又练了一遍。慌，是慌给自己看的；局，还得照常开。"},{"t":"jump","to":"pro-91"},{"t":"label","id":"pro-90"},{"t":"fx","ctrl":-1},{"t":"nar","x":"哋哋在设备间里笑得直拍门：「你也有今天！姓秦的，你的东西被偷了吧？活该！」——什么都没问出来，还让他确认了手套丢了。这小子的嘴，比他的本子还快。她退出来，脸色不太好。"},{"t":"jump","to":"pro-91"},{"t":"label","id":"pro-91"},{"t":"nar","x":"广播室里，糖饼把一杯茶放在她手边。"},{"t":"label","id":"pro-92"},{"t":"say","c":"tang","x":"陛下，吸蚊已经进礼堂了。手册，还照原计划发吗？"},{"t":"label","id":"pro-93"},{"t":"say","c":"qin","x":"发。一本不少。"},{"t":"label","id":"pro-94"},{"t":"nar","x":"她翻开那摞新手册的其中一本，翻到最后两条，提笔，在第 7 条旁边，极轻地描了一遍——这一条，是她上周亲手「修订」进去的。"},{"t":"label","id":"pro-95"},{"t":"edict","x":"第 7 条：愿意说心里话的，是真朋友。（她看着这行字，笑了一下）朕的子民，最会说心里话了。"},{"t":"label","id":"pro-96"},{"t":"edict","x":"第 14 条：无处可去时，去校长室。（这一条她没描，只是看了一眼）后门，要留给朕自己。"},{"t":"label","id":"pro-97"},{"t":"nar","x":"临出门，糖饼呈上第一份宝石情报——他把黑灯前后所有机位捋了一遍，拼出那个课本背影的大致路线。"},{"t":"label","id":"pro-98"},{"t":"say","c":"tang","x":"陛下，按三段式汇报。事项：窃贼路线已初步还原。进展：他出校长室后，依次经过——洗手间走廊、贩卖机、体育馆侧门、机房、校车棚，最后消失在广播室楼下。风险：画面缺帧严重，以上点位，臣只有七成把握。"},{"t":"label","id":"pro-99"},{"t":"edict","x":"洗手间。贩卖机。体育馆。机房。校车。广播室。（她把六个地方一个一个写下来，笔尖在最后一个上面停了停）……六颗。六个地方。他撒得倒是均匀。"},{"t":"label","id":"pro-100"},{"t":"say","c":"qin","x":"七成把握，够开工了。各点位原守备不变，另加一条：谁那儿有亮的东西，先报朕，不许声张，更不许自己伸手去拿——（顿了顿）拿之前，先想想是不是朕的东西。"},{"t":"label","id":"pro-101"},{"t":"nar","x":"她抱起那摞手册，往礼堂走。走廊的钟在她头顶倒着走，一格，一格，很稳。"},{"t":"label","id":"pro-102"},{"t":"say","c":"qin","x":"同学，这么晚了还没走？"},{"t":"label","id":"pro-103"},{"t":"nar","x":"第一章的门，在她面前开了。"},{"t":"label","id":"pro-104"},{"t":"label","id":"c1-01"},{"t":"bg","img":"assets/qin-corridor.webp"},{"t":"bgm","track":"sacred"},{"t":"chapter","id":"c1"},{"t":"nar","x":"发手册这场戏，她排练过三遍。"},{"t":"label","id":"c1-02"},{"t":"nar","x":"抱着一摞新版《学生手册》，挨个班发。走到吸蚊的教室门口时，她特意让自己的脚步声先到。"},{"t":"label","id":"c1-03"},{"t":"say","c":"qin","x":"新版手册，学生会统一换发。旧版作废，都拿好了——同学，帮我发一下？"},{"t":"label","id":"c1-04"},{"t":"nar","x":"她把最上面那本，递给吸蚊。落款那一页朝下，写着「校长室 谨制」。"},{"t":"label","id":"c1-05"},{"t":"say","c":"qin","x":"（怀疑，要引到校长头上去。朕只是个发手册的。）","inner":1},{"t":"label","id":"c1-06"},{"t":"say","c":"xiwen","x":"谢谢学姐。……学姐，我问一下，今天学校是不是有点——"},{"t":"label","id":"c1-07"},{"t":"say","c":"qin","x":"有点什么？"},{"t":"label","id":"c1-08"},{"t":"say","c":"xiwen","x":"……没什么。钟好像坏了。"},{"t":"label","id":"c1-09"},{"t":"say","c":"qin","x":"老楼了，什么都坏。你弟弟呢？低年级那边也发了，让他拿好，今晚别乱跑。"},{"t":"label","id":"c1-10"},{"t":"nar","x":"说「你弟弟」三个字的时候，她的目光在吸蚊脸上多停了半拍——设备间里那个，此刻正对着送饭口喊「我要绝食」。"},{"t":"label","id":"c1-11"},{"t":"nar","x":"吸蚊翻开手册。她站在旁边，看着吸蚊的指尖划过第 7 条、第 14 条——印刷比别条新一点。吸蚊的眉头动了一下，又松开了。"},{"t":"label","id":"c1-12"},{"t":"say","c":"qin","x":"（看见了，又放下了。好。疑心这种东西，放下一次，就有第二次。）","inner":1},{"t":"label","id":"c1-13"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"bgm","track":"broadcast"},{"t":"nar","x":"回到广播室。监控墙上，礼堂的人正在入场。"},{"t":"label","id":"c1-14"},{"t":"say","c":"tang","x":"陛下，迎新会三分钟后开始。各机位正常。子子在储物柜走廊待命，阿给在侧门，高玩在体育馆。"},{"t":"label","id":"c1-15"},{"t":"say","c":"qin","x":"吸蚊呢？"},{"t":"label","id":"c1-16"},{"t":"say","c":"tang","x":"和哋哋的座位在一起……呃，哋哋的座位是空的，按计划，他已经在我们这儿了。她在本子上——不对，是她在翻手册。"},{"t":"label","id":"c1-17"},{"t":"nar","x":"监控一角：食堂方向，一个男生从桌子底下探出头，又缩回去。"},{"t":"label","id":"c1-18"},{"t":"say","c":"qin","x":"那是谁？"},{"t":"label","id":"c1-19"},{"t":"say","c":"tang","x":"宋屙博，高一的。档案上写……（翻页声）「胆小」。他好像从下午就开始躲了，说学校的钟不对劲。"},{"t":"label","id":"c1-20"},{"t":"edict","x":"宋屙博：胆小如鼠，不足为虑。（写完，翻页）礼堂那边，开始吧。"},{"t":"label","id":"c1-21"},{"t":"nar","x":"迎新会的流程走完。灯光秀是她设计的——最后一束光扫过全场的时候，她在广播里，用学生会值班老师的口吻，念了闭会词。"},{"t":"label","id":"c1-22"},{"t":"nar","x":"然后，她合上了总闸。"},{"t":"label","id":"c1-23"},{"t":"nar","x":"黑灯。三十秒。（第二轮。这一次，黑的是全校的心。）"},{"t":"label","id":"c1-24"},{"t":"nar","x":"监控切到夜视。礼堂里，吸蚊在黑暗中一把抓住旁边——抓了个空。哋哋的座位上，只剩小本本。"},{"t":"label","id":"c1-25"},{"t":"say","c":"tang","x":"陛下，吸蚊站起来了。她在喊哋哋的名字。子子请示：要不要现在过去「安慰」她？"},{"t":"label","id":"c1-26"},{"t":"say","c":"qin","x":"不许。让她先慌。慌够了，第一个出现在她面前的人，说什么她都信。"},{"t":"label","id":"c1-27"},{"t":"nar","x":"三十秒结束，灯亮。她起身，整了整袖章，换上那副「热心学姐」的表情，走出广播室。"},{"t":"label","id":"c1-28"},{"t":"nar","x":"礼堂外，吸蚊攥着小本本，眼睛是红的。"},{"t":"label","id":"c1-29"},{"t":"say","c":"qin","x":"同学？你弟弟呢？刚才黑灯，我好像看见他往礼堂后面去了——"},{"t":"label","id":"c1-30"},{"t":"say","c":"xiwen","x":"没有。他不会自己走的，他胆子没那么大……他东西还在这儿。"},{"t":"label","id":"c1-31"},{"t":"say","c":"qin","x":"（第一句话，先损人。规则是朕写的，朕当然满分。）没事，学校就这么大，丢不了。他要是想找你，总会出声的。","inner":1},{"t":"label","id":"c1-32"},{"t":"nar","x":"「总会出声的」——这句说漏了。广播的假声，她还没放过。不过吸蚊没听出来。吸蚊现在满脑子都是弟弟。"},{"t":"label","id":"c1-33"},{"t":"say","c":"qin","x":"你先回宿舍等消息，我帮你去问值班室。今晚学校里……不太平，你自己别乱跑。"},{"t":"label","id":"c1-34"},{"t":"say","c":"xiwen","x":"……"},{"t":"label","id":"c1-35"},{"t":"nar","x":"她在等。等这个变量，做出她的第一步选择。秦始皇在心里押了一个注——玩家替她押。"},{"t":"choice","q":"哋哋失踪后的第一步，吸蚊会怎么做？","o":[{"x":"听学姐的话，回宿舍等消息","goto":"c1-36"},{"x":"翻开手册，自己找","goto":"c1-37"},{"x":"直接冲去广播室","goto":"c1-38"}]},{"t":"label","id":"c1-36"},{"t":"fx","ctrl":-1},{"t":"nar","x":"吸蚊点了点头——然后转身就翻开了手册，脚步一点没往宿舍方向挪。她押错了。这个变量，不听话。"},{"t":"jump","to":"c1-39"},{"t":"label","id":"c1-37"},{"t":"nar","x":"吸蚊低着头，翻开手册，一页一页，翻得很快。她押对了。（朱批落字：）秦始皇（诏书）：此人信书，不信人。善。"},{"t":"jump","to":"c1-39"},{"t":"label","id":"c1-38"},{"t":"fx","ctrl":-1},{"t":"nar","x":"吸蚊没有冲。她站在原地，先翻开了手册——冲动是里扣的活，这个变量做事之前，先查说明书。她押错了。"},{"t":"jump","to":"c1-39"},{"t":"label","id":"c1-39"},{"t":"nar","x":"她没有立刻走。她在礼堂门口多站了一会儿，看着吸蚊抱着手册和小本本，往储物柜走廊去了。"},{"t":"label","id":"c1-40"},{"t":"nar","x":"走廊那头，子子已经就位——热情、完美、无懈可击。"},{"t":"label","id":"c1-41"},{"t":"say","c":"qin","x":"（去吧。去验朕最完美的作品。）","inner":1},{"t":"label","id":"c1-42"},{"t":"nar","x":"回到广播室，她刚坐下，通讯里子子的声音就来了，压着兴奋："},{"t":"label","id":"c1-43"},{"t":"say","c":"zizi","x":"陛下陛下，我已经接触目标啦。她好像有点怀疑我，我按预案，准备跟她交心了——我把我的「秘密」都想好了，编得可感人了。","chan":"通讯"},{"t":"label","id":"c1-44"},{"t":"say","c":"qin","x":"按第 7 条办。她信手册，就会信你。"},{"t":"label","id":"c1-45"},{"t":"nar","x":"话说出去，她顿了一下。"},{"t":"label","id":"c1-46"},{"t":"say","c":"qin","x":"（……子子的倒影。朕怎么把这事忘了。）","inner":1},{"t":"label","id":"c1-47"},{"t":"nar","x":"监控里，子子正陪着吸蚊往洗手间走。洗手间里，整面墙都是镜子。"},{"t":"label","id":"c1-48"},{"t":"say","c":"tang","x":"陛下，子子的倒影延迟，刚才在走廊机位又出现了，0.4 秒。需要我提醒她避开镜面区域吗？"},{"t":"label","id":"c1-49"},{"t":"choice","q":"子子的倒影是复制时留下的瑕疵。吸蚊正被她往洗手间带。","o":[{"x":"立刻叫停：让子子撤，换阿给上","goto":"c1-50"},{"x":"不提醒，让子子自己过这一关","goto":"c1-51"},{"x":"主动卖子子：等下亲自去吸蚊面前，提醒她「子子照镜子不太对劲」","goto":"c1-52"}]},{"t":"label","id":"c1-50"},{"t":"fx","ctrl":-1},{"t":"nar","x":"子子撤得太急，吸蚊的疑心反而重了——刚交心交到一半的人忽然消失，这比倒影还可疑。更麻烦的是，阿给那张脸，吓唬人行，骗人差点意思。这一子，落错了。"},{"t":"jump","to":"c1-53"},{"t":"label","id":"c1-51"},{"t":"nar","x":"她放下通讯器。赌一把：赌吸蚊今晚太累，赌那面镜子不够亮。"},{"t":"jump","to":"c1-53"},{"t":"label","id":"c1-52"},{"t":"fx","ctrl":1},{"t":"nar","x":"她起身，对着广播室的镜子——镜子里，她的倒影和她严丝合缝。她笑了一下：卖一个子子，买一条命的信任，这买卖，朕做。（此选项为正篇 canon 的下达过程，第三章回收 → 一-53）"},{"t":"label","id":"c1-53"},{"t":"nar","x":"洗手间的事，后来她是从子子的汇报里听说的。"},{"t":"label","id":"c1-54"},{"t":"say","c":"zizi","x":"陛下……她发现了。镜子……她看见镜子了。她借口去洗手间，把我甩了。陛下，我是不是，是不是要被——","chan":"通讯，声音发飘"},{"t":"label","id":"c1-55"},{"t":"say","c":"qin","x":"你留在储物柜走廊待命。没有朕的令，不许再接近她。"},{"t":"label","id":"c1-56"},{"t":"say","c":"zizi","x":"是……陛下，我还能将功补过吗？我新学了一套应援舞——","chan":"通讯"},{"t":"label","id":"c1-57"},{"t":"say","c":"qin","x":"待命。（切断）"},{"t":"label","id":"c1-58"},{"t":"nar","x":"广播室安静下来。隔壁，哋哋在喊："},{"t":"label","id":"c1-59"},{"t":"say","c":"didi","x":"《出师表》我背了！「先帝创业未半而中道崩殂」——后面忘了！鸡腿呢？！说话算话！","chan":"隔墙"},{"t":"label","id":"c1-60"},{"t":"say","c":"qin","x":"……给他鸡腿。账记在实验经费上。"},{"t":"label","id":"c1-61"},{"t":"say","c":"tang","x":"陛下，子子这颗子，算是废了。吸蚊现在对「交心」这一套，怕是免疫了。第 7 条……"},{"t":"label","id":"c1-62"},{"t":"say","c":"qin","x":"第 7 条留着。废的是一颗子，不是朕的规矩。"},{"t":"label","id":"c1-63"},{"t":"edict","x":"子子：弃。（写完，她把笔停了停，又添了一句）倒影之瑕，朕之过也。下次复制，先验镜子。"},{"t":"label","id":"c1-64"},{"t":"nar","x":"这是她今晚第一次，在诏书里认自己的错。写完她就把那一页翻过去了，翻得很快。"},{"t":"label","id":"c1-65"},{"t":"say","c":"tang","x":"陛下，还有一事。子子撤回来之前回禀：洗手间的镜子后头，有个东西在发亮。她没敢碰，等您示下。"},{"t":"label","id":"c1-66"},{"t":"say","c":"qin","x":"（镜子后头。糖饼的路线图上，第一个点位，就是洗手间。）","inner":1},{"t":"label","id":"c1-67"},{"t":"say","c":"qin","x":"……记下。此事，朕亲自处置。谁也不许再提。"},{"t":"label","id":"c1-68"},{"t":"nar","x":"她在那张六点位的单子上，把「洗手间」三个字，圈了起来。圈得很轻，像怕惊动什么。"},{"t":"label","id":"c1-69"},{"t":"label","id":"c2-01"},{"t":"chapter","id":"c2"},{"t":"nar","x":"子子废了之后，她决定给吸蚊换一道菜。"},{"t":"label","id":"c2-02"},{"t":"say","c":"qin","x":"糖饼，广播的东西，备好了吗？"},{"t":"label","id":"c2-03"},{"t":"say","c":"tang","x":"备好了，陛下。用哋哋今天下午在礼堂彩排时喊的那几嗓子，拼的。音色还原度百分之九十一，剩下的九个点，是感情。"},{"t":"label","id":"c2-04"},{"t":"say","c":"qin","x":"够了。感情这种东西，她弟弟本人也没有多少——放。"},{"t":"label","id":"c2-05"},{"t":"nar","x":"广播响了。电流声里，一个「哋哋」的声音在喊姐姐，喊她去广播室。"},{"t":"label","id":"c2-06"},{"t":"nar","x":"隔壁设备间，真哋哋当场炸了。"},{"t":"label","id":"c2-07"},{"t":"say","c":"didi","x":"那不是我！！姐！！那不是我！！你听不出来吗那根本不是我——","chan":"隔墙"},{"t":"label","id":"c2-08"},{"t":"nar","x":"走廊的话筒还开着。真哋哋的喊声，差一点漏进广播里去。"},{"t":"label","id":"c2-09"},{"t":"nar","x":"就在这时，外间传来三声咳嗽。不轻不重，正好把那句「那不是我」的尾巴盖了过去。"},{"t":"label","id":"c2-10"},{"t":"say","c":"ajian","x":"咳、咳、咳——哎哟我这嗓子，入秋了，不行了。","chan":"画外"},{"t":"label","id":"c2-11"},{"t":"say","c":"qin","x":"（……阿健这咳嗽，倒是会挑时候。复制的料省了，毛病倒是一样不缺。）","inner":1},{"t":"label","id":"c2-12"},{"t":"nar","x":"广播放出去了。她盯着食堂方向的机位，等吸蚊的反应。玩家替她押注。"},{"t":"choice","q":"广播里「哋哋」在喊她过去，吸蚊会怎么做？","o":[{"x":"立刻起身，往广播室冲","goto":"c2-13"},{"x":"想起小本本上的字，忍住不动","goto":"c2-14"},{"x":"先哭一场再说","goto":"c2-15"}]},{"t":"label","id":"c2-13"},{"t":"fx","ctrl":-1},{"t":"nar","x":"吸蚊站起来了——又坐下了。她从兜里掏出小本本，翻到最后一页，看了很久。押错了。那个记本子的，死了都还在替她姐把关。"},{"t":"jump","to":"c2-16"},{"t":"label","id":"c2-14"},{"t":"nar","x":"吸蚊的手伸向小本本，翻到最后一页。她的嘴唇动了动，像是念了一遍那行字。然后，她把筷子拿起来，继续吃饭——吃得比谁都用力。押对了。"},{"t":"jump","to":"c2-16"},{"t":"label","id":"c2-15"},{"t":"fx","ctrl":-1},{"t":"nar","x":"吸蚊没哭。她翻开小本本看了一眼，就把广播当成了背景音。押错了——这个变量的眼泪，比朕想的要贵。"},{"t":"jump","to":"c2-16"},{"t":"label","id":"c2-16"},{"t":"nar","x":"食堂。里扣端着餐盘，在后厨门口把宋屙博从桌子底下拎了出来。"},{"t":"label","id":"c2-17"},{"t":"say","c":"likou","x":"躲这儿干嘛？出来，有我在。","chan":"监控，无声字幕"},{"t":"label","id":"c2-18"},{"t":"edict","x":"里扣：入局。此人是一堵墙。墙，是用来挡路的——也是用来撞的。（写完，顿了顿）宋屙博跟在他后头，抖得像个筛子。不足为虑，记第二遍。"},{"t":"label","id":"c2-19"},{"t":"say","c":"tang","x":"陛下，到饭点了。您要不要……去食堂，陪她吃一顿？她现在，正是最想找个人说话的时候。"},{"t":"label","id":"c2-20"},{"t":"say","c":"qin","x":"……朕不吃这个世界的饭。"},{"t":"label","id":"c2-21"},{"t":"say","c":"tang","x":"臣知道。臣的意思是，您坐着，她吃着。您上次在文化节后台说过，吃饭，是观察一个人的最好时机——"},{"t":"label","id":"c2-22"},{"t":"say","c":"qin","x":"备车。（顿住）……备伞。朕走过去。"},{"t":"label","id":"c2-23"},{"t":"bg","img":"assets/scenes/zizi-cafeteria.webp"},{"t":"bgm","track":"explore"},{"t":"nar","x":"食堂里，吸蚊对面坐下一个人。学生会学姐，端着一杯热水，一口没动面前的饭。"},{"t":"label","id":"c2-24"},{"t":"say","c":"qin","x":"吃点热的。你弟弟的事，我问过值班室了，在找了。"},{"t":"label","id":"c2-25"},{"t":"say","c":"xiwen","x":"学姐，你怎么不吃？"},{"t":"label","id":"c2-26"},{"t":"say","c":"qin","x":"胃不舒服。你们吃，我看着就行。"},{"t":"label","id":"c2-27"},{"t":"nar","x":"她看着吸蚊把一盘红烧肉吃完。那盘肉，甜得没有章法，酱油放得毫无君臣——她在心里给食堂写了半篇檄文，一个字没说出口。"},{"t":"label","id":"c2-28"},{"t":"say","c":"qin","x":"（这个世界的人，先喝三口汤。朕不喝。朕不是这个世界的人——朕在它之上。）（她把那杯热水推远了一点，像推开一个证据）","inner":1},{"t":"label","id":"c2-29"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"bgm","track":"broadcast"},{"t":"nar","x":"回广播室的路上，通讯响了。是阿给，嗓门大得不用开免提。"},{"t":"label","id":"c2-30"},{"t":"say","c":"agei","x":"陛下！汇报！那女的带人堵我了！里扣也在！差点动手！","chan":"通讯"},{"t":"label","id":"c2-31"},{"t":"say","c":"qin","x":"回来说。当面说。"},{"t":"label","id":"c2-32"},{"t":"nar","x":"十分钟后，阿给推门进来，身后跟着阿健。阿健手里端着两杯饮料，低眉顺眼。"},{"t":"label","id":"c2-33"},{"t":"say","c":"agei","x":"陛下，我先声明，我今晚表现没问题。烟我抢了，狠话我放了，那小子吓得——"},{"t":"label","id":"c2-34"},{"t":"say","c":"qin","x":"说重点。广播室换班的事，打听到了吗？"},{"t":"label","id":"c2-35"},{"t":"say","c":"agei","x":"打听到了！夜班表在值班室墙上，我都记下了：十点换一次，十二点——"},{"t":"label","id":"c2-36"},{"t":"say","c":"ajian","x":"咳、咳、咳。"},{"t":"label","id":"c2-37"},{"t":"nar","x":"三声。不多不少。"},{"t":"label","id":"c2-38"},{"t":"say","c":"agei","x":"——十二点换一次，凌晨两点再换。陛下，我办事你放心。就是阿健这小子，今晚咳得我心烦。"},{"t":"label","id":"c2-39"},{"t":"say","c":"qin","x":"阿健。"},{"t":"label","id":"c2-40"},{"t":"say","c":"ajian","x":"（立刻站直）会长！"},{"t":"label","id":"c2-41"},{"t":"say","c":"qin","x":"你的嗓子，怎么回事？"},{"t":"label","id":"c2-42"},{"t":"say","c":"ajian","x":"回、回会长，老毛病了。一紧张就咳，一咳就停不下来。您看我这手心，全是汗——"},{"t":"label","id":"c2-43"},{"t":"nar","x":"他把手摊开。手心里，有几道指甲掐出来的印子，新鲜的。"},{"t":"label","id":"c2-44"},{"t":"nar","x":"她的目光在那几道印子上停了一秒。"},{"t":"label","id":"c2-45"},{"t":"say","c":"qin","x":"（掐手心。复制的时候手劲没调好，紧张了就掐自己——省料的货，都这样。）糖饼，给他拿盒润喉糖。别让他在紧要关头咳出声来，坏朕的事。","inner":1},{"t":"label","id":"c2-46"},{"t":"say","c":"tang","x":"是。这儿正好有一份刚打出来的换班表——阿健，你顺手拿给给哥——"},{"t":"label","id":"c2-47"},{"t":"nar","x":"阿健接过那张表，转身递的时候，胳膊肘「不小心」碰翻了茶杯。半杯茶，一滴不剩，全泼在表上。"},{"t":"label","id":"c2-48"},{"t":"say","c":"ajian","x":"哎哟！对不起对不起！我这手——给哥，表花了，我重新去打一份！"},{"t":"label","id":"c2-49"},{"t":"say","c":"agei","x":"你小子今晚怎么回事？毛手毛脚！"},{"t":"label","id":"c2-50"},{"t":"say","c":"qin","x":"……糖饼，系统里再导一份。阿健，你坐下。今晚你哪儿也别去了，就在广播室待着。"},{"t":"label","id":"c2-51"},{"t":"say","c":"ajian","x":"（低下头）……是。谢谢会长。"},{"t":"label","id":"c2-52"},{"t":"nar","x":"她没看见的是：低下头的那一瞬，阿健飞快地往隔壁设备间的方向瞟了一眼。那一眼里，没有一点「老实」。"},{"t":"label","id":"c2-53"},{"t":"nar","x":"汇报继续。阿给说到吸蚊试他的那段，拍了桌子。"},{"t":"label","id":"c2-54"},{"t":"say","c":"agei","x":"她还拿话套我！问我记不记得她外号！我能不记得吗，我——陛下你放心，我答得一点毛病没有。"},{"t":"label","id":"c2-55"},{"t":"say","c":"qin","x":"嗯。下去吧。侧门继续守着。"},{"t":"label","id":"c2-56"},{"t":"say","c":"agei","x":"得嘞。阿健，走，给哥再买瓶水去——算了，你今晚给我老实待着。（出门）"},{"t":"label","id":"c2-57"},{"t":"nar","x":"门关上。糖饼忽然开口："},{"t":"label","id":"c2-58"},{"t":"say","c":"tang","x":"陛下，插播一条。九哥，刚刚出现在器材柜机位。三分钟前，她在食堂后门。六分钟前，她在楼梯间。"},{"t":"label","id":"c2-59"},{"t":"say","c":"qin","x":"她到底在哪儿？"},{"t":"label","id":"c2-60"},{"t":"say","c":"tang","x":"从数据上看……她无处不在，陛下。此人的移动轨迹，不符合任何已知的寻路算法。"},{"t":"label","id":"c2-61"},{"t":"edict","x":"九哥：行踪成迷。此人不必管——她自己会把自己弄丢，也会自己把自己找回来。朕的监控，不为她一个人转。"},{"t":"label","id":"c2-62"},{"t":"nar","x":"话音刚落，广播室的门被敲了三下。"},{"t":"label","id":"c2-63"},{"t":"say","c":"jiuge","x":"学姐？学生会的学姐在吗？我又迷路了——哎，这不是广播室吗，我怎么走到这儿来了？","chan":"门外"},{"t":"label","id":"c2-64"},{"t":"nar","x":"满屋子人，一瞬间全成了「学生会值班同学」。糖饼把监控墙切成了课表页面，阿健把茶杯摆正，秦始皇把诏书压在了课本底下。"},{"t":"label","id":"c2-65"},{"t":"say","c":"qin","x":"（开门，换上第二版微笑）同学，迷路了？","inner":1},{"t":"label","id":"c2-66"},{"t":"say","c":"jiuge","x":"学姐，我找食堂。我明明是往食堂走的，走着走着就上来了。你们这楼，楼梯是不是有问题啊？还有我这包，老有个亮亮的东西硌我，硌一路了——"},{"t":"label","id":"c2-67"},{"t":"choice","q":"「亮亮的东西」。糖饼的路线图上，有一个点位是校车棚。九哥今天就是坐校车来的。","o":[{"x":"失物登记：请她把包里的东西拿出来，学生会逐件登记","goto":"c2-68"},{"x":"先记下，回头派人去校车上找","goto":"c2-71"},{"x":"随口打发：让她赶紧去食堂，别耽误","goto":"c2-73"}]},{"t":"label","id":"c2-68"},{"t":"nar","x":"她把登记本推过去，语气是公事公办的热心：秦始皇：今晚丢东西的同学多。学生会统一登记失物，你包里那个，拿出来我看看，是不是谁掉的。"},{"t":"label","id":"c2-69"},{"t":"nar","x":"九哥二话不说，把包翻了个底朝天。练习册、发圈、半包纸巾、一张创可贴——最后，从侧兜里滚出来一颗绿莹莹的石头，在登记本上滴溜溜转了两圈。"},{"t":"label","id":"c2-70"},{"t":"fx","gem":"green","win":1},{"t":"say","c":"qin","x":"失物：绿色石子一枚。无主。学生会暂存。（她把宝石收进抽屉，锁好，脸上一点没露）……同学，食堂在楼下。出门左转，下两层。","chan":"登记本上，一笔一划"},{"t":"jump","to":"c2-74"},{"t":"label","id":"c2-71"},{"t":"nar","x":"她点点头，看着九哥出门、往右走、又折回来往左。回头她派子子去校车上翻了一圈——座椅缝、投币箱、司机台，什么都没有。（糖饼小声：陛下，她说的，好像是包里的东西。）……先手，错过了。那颗绿的，还在九哥包里，随着她满学校乱转。"},{"t":"jump","to":"c2-74"},{"t":"label","id":"c2-73"},{"t":"nar","x":"她挥挥手让九哥走了。走出三步，九哥又折回来：「学姐，左转是吧？」——「左转。」门关上之后，糖饼才小声说：陛下，她包里那个亮亮的……臣建议还是查一下。（她摆摆手）查什么。一颗破石子，硌不坏人。……她不知道的是，那颗「破石子」，正是六颗里的绿。"},{"t":"jump","to":"c2-74"},{"t":"label","id":"c2-74"},{"t":"say","c":"qin","x":"……左转。"},{"t":"label","id":"c2-75"},{"t":"say","c":"jiuge","x":"哦哦哦！","chan":"远处"},{"t":"label","id":"c2-76"},{"t":"nar","x":"门关上。广播室里安静了几秒。"},{"t":"label","id":"c2-77"},{"t":"say","c":"tang","x":"陛下，是否需要派人跟——"},{"t":"label","id":"c2-78"},{"t":"say","c":"qin","x":"不必。她要是能走丢到朕的棋盘外面去，朕倒省心了。（顿了顿）盯紧里扣和吸蚊。他们要救人，缺一样东西：监控和排班。这两样，都在糖饼手里。"},{"t":"label","id":"c2-79"},{"t":"choice","q":"吸蚊一行人迟早要摸到糖饼这条线。","o":[{"x":"派糖饼去「帮」他们：让他去修电脑，顺便把他们的计划听回来","goto":"c2-80"},{"x":"把糖饼藏起来：断了他们这条线，逼他们另想办法","goto":"c2-81"}]},{"t":"label","id":"c2-80"},{"t":"nar","x":"她提笔写诏，字迹工整：秦始皇（诏书）：糖饼：明晚起，去电脑教室「值班」。有人求助，只管帮。帮得越热心越好——他们商量事的时候，不会避着一个帮忙的人。"},{"t":"jump","to":"c2-82"},{"t":"label","id":"c2-81"},{"t":"fx","ctrl":-1},{"t":"nar","x":"糖饼藏起来不到一小时，监控里，里扣就在撬电脑教室的门了——他们不需要「有人帮忙」，他们需要的是那台电脑。把人藏起来，只是让朕少了一双放在他们身边的眼睛。她把诏书划掉，改回第一版。"},{"t":"jump","to":"c2-82"},{"t":"label","id":"c2-82"},{"t":"nar","x":"隔壁，哋哋在喊今晚的最后一嗓子："},{"t":"label","id":"c2-83"},{"t":"say","c":"didi","x":"姓秦的！《出师表》我背到「汉室」了！明天我要吃两个鸡腿！——还有，我姐要是出事，我做鬼都不放过你！","chan":"隔墙"},{"t":"label","id":"c2-84"},{"t":"say","c":"qin","x":"……记上。明天，两个鸡腿。"},{"t":"label","id":"c2-85"},{"t":"nar","x":"临睡前——她不睡，她只是让广播室的灯暗了一档——糖饼把宝石情报更新了一版。"},{"t":"label","id":"c2-86"},{"t":"say","c":"tang","x":"陛下，六个点位，臣重新核了一遍。洗手间那颗，子子已确认，属实。机房那颗，在服务器柜里，属实。校车那颗——（顿了顿）臣现在有八成把握，它根本不在车上，在九哥包里。剩下三处，贩卖机、体育馆、广播室楼下，画面缺帧，仍是七成。"},{"t":"label","id":"c2-87"},{"t":"edict","x":"情报这东西，七成是糖饼的，八成也是糖饼的。（她把单子压在镇纸下面）……剩下那两成，朕自己去挣。"},{"t":"label","id":"c2-88"},{"t":"nar","x":"她不知道的是，这张单子里，错的那一处，不在把握最低的三处里。"},{"t":"label","id":"c2-89"},{"t":"nar","x":"错的那一处，写的是「体育馆」。嘉豪在体育馆侧门，只是路过。"},{"t":"label","id":"c2-90"},{"t":"nar","x":"那颗橙的，从一开始，就不在体育馆的任何一个柜子里。"},{"t":"label","id":"c2-91"},{"t":"nar","x":"它在高玩手里。而高玩，是不会写进任何一份汇报里的。"},{"t":"label","id":"c2-92"},{"t":"label","id":"c3-01"},{"t":"chapter","id":"c3"},{"t":"nar","x":"第二场朝会，开场先处置一个人：子子。"},{"t":"label","id":"c3-02"},{"t":"nar","x":"子子站在桌前，妆卸了一半，倒影在她身后的墙上，比她本人还垂头丧气——慢半拍地丧。"},{"t":"label","id":"c3-03"},{"t":"say","c":"zizi","x":"陛下，我来请罪。交心的活，我搞砸了。您罚我吧，罚我去守仓库，罚我去扫走廊——"},{"t":"label","id":"c3-04"},{"t":"say","c":"qin","x":"镜子后头那个亮的东西，还在吗？"},{"t":"label","id":"c3-05"},{"t":"say","c":"zizi","x":"还在还在！我撤的时候特意看了一眼，镜框后头，紫的，好好的。陛下，那地方是我的辖区，要不我给您守着它？我保证，这次我连镜子都不照——"},{"t":"label","id":"c3-06"},{"t":"choice","q":"镜面辖区刚出过事，子子的倒影是全校皆知的破绽。那颗紫的，怎么处置？","o":[{"x":"趁现在没人注意，命子子立刻取回，送到广播室","goto":"c3-07"},{"x":"留在原地当饵：吸蚊迟早会去取，届时在洗手间瓮中捉鳖","goto":"c3-09"},{"x":"派子子的倒影去守：倒影在镜子里来去自如，是天然的守卫","goto":"c3-10"}]},{"t":"label","id":"c3-07"},{"t":"nar","x":"子子领命去了。十分钟后，她的倒影先一步从广播室的镜面柜门上浮出来，掌心里托着一颗紫莹莹的石头——倒影走镜面，比人走楼梯快。子子本人随后敲门进来，邀功邀得理直气壮，仿佛那石头是她亲手捧来的。"},{"t":"label","id":"c3-08"},{"t":"fx","gem":"purple","win":1},{"t":"xvar","kind":"edict","vk":"green","vars":{"green":"紫：入库。（她把宝石和绿的那颗并排锁进抽屉）子子这一子，还没废透。倒影之瑕，用对了地方，也是长处。","nogreen":"紫：入库。（她把宝石单独锁进抽屉）子子这一子，还没废透。倒影之瑕，用对了地方，也是长处。"}},{"t":"jump","to":"c3-11"},{"t":"label","id":"c3-09"},{"t":"nar","x":"她摇头：秦始皇：留着。宝石是死的，人才是活的。她去取宝石的时候，就是朕收网的时候。（朱批落字）秦始皇（诏书）：紫：为饵。守洗手间的人，换——（她写到这儿停了停）先空着。空着的饵，才像没人看管。"},{"t":"jump","to":"c3-11"},{"t":"label","id":"c3-10"},{"t":"nar","x":"她准了。倒影钻进镜子里，盘腿坐在镜框后面，像个守金库的。子子在外头长舒一口气，拍着胸口说这下万无一失。……两个子子都不知道：倒影守得住人，守不住黑。一旦灯灭，镜子里什么都不剩。"},{"t":"jump","to":"c3-11"},{"t":"label","id":"c3-11"},{"t":"nar","x":"朝会继续。糖饼去电脑教室「值班」的第二天，汇报的格式变了。"},{"t":"label","id":"c3-12"},{"t":"say","c":"tang","x":"陛下，按三段式汇报。事项：目标一行人已接触我方。进展：他们需要广播室的排班和监控权限，我「勉为其难」地帮了。风险：暂无。他们很信任我。完毕。","chan":"通讯"},{"t":"label","id":"c3-13"},{"t":"say","c":"qin","x":"善。继续听。尤其是——他们定在哪天动手。"},{"t":"label","id":"c3-14"},{"t":"say","c":"tang","x":"明白。另外，陛下，我注意到他们对我的评价是「这人真靠谱，就是说话有点像客服」。请问这是夸奖吗？","chan":"通讯"},{"t":"label","id":"c3-15"},{"t":"say","c":"agei","x":"哈哈哈哈客服！陛下你听见没，他说话像客服！","chan":"通讯，插进来"},{"t":"label","id":"c3-16"},{"t":"say","c":"tang","x":"给哥，通讯频道是公共的。","chan":"通讯"},{"t":"label","id":"c3-17"},{"t":"say","c":"agei","x":"公共的怎么了，我夸你呢，客——服——","chan":"通讯"},{"t":"label","id":"c3-18"},{"t":"say","c":"qin","x":"都闭嘴。频道纪律，从今天起加一条：阿给不许笑出声。"},{"t":"label","id":"c3-19"},{"t":"nar","x":"体育馆方向，高玩的例行汇报来了。她的汇报永远只有一个主题。"},{"t":"label","id":"c3-20"},{"t":"say","c":"gaowan","x":"陛下，体育馆一切正常。里扣今天来借了两次球，第二次走的时候回头看了我一眼，就一眼。陛下，他是不是——","chan":"通讯"},{"t":"label","id":"c3-21"},{"t":"say","c":"qin","x":"高玩。汇报工作。"},{"t":"label","id":"c3-22"},{"t":"say","c":"gaowan","x":"工作就是，他路过的时候，我的心跳漏了一拍。这算不算异常情况？算的话你得给我记一功。","chan":"通讯"},{"t":"label","id":"c3-23"},{"t":"edict","x":"高玩：情报价值，随里扣的位置浮动。此人守的不是体育馆，是里扣的必经之路。（写完，想了想，没划）随她去。她那点心思，拴得住她。"},{"t":"label","id":"c3-24"},{"t":"nar","x":"变故发生在傍晚。电脑教室的机位，糖饼的声音忽然不稳了。"},{"t":"label","id":"c3-25"},{"t":"say","c":"tang","x":"陛下，情况有变。她在试我。她刚才讲了一个特别夸张的故事，所有人都在笑，她盯着我，等我说那句话。","chan":"通讯，小声"},{"t":"label","id":"c3-26"},{"t":"say","c":"qin","x":"哪句话？"},{"t":"label","id":"c3-27"},{"t":"say","c":"tang","x":"……就是那句。我说不出来，陛下。我的词库里，没有。它不在我的词库里。","chan":"通讯"},{"t":"label","id":"c3-28"},{"t":"nar","x":"监控里，吸蚊把故事讲得手舞足蹈。糖饼坐在她对面，礼貌地，端正地，微笑着，一个字都没蹦出来。"},{"t":"label","id":"c3-29"},{"t":"say","c":"xiwen","x":"糖饼，你不觉得这事特别……神吗？","chan":"监控"},{"t":"label","id":"c3-30"},{"t":"nar","x":"三秒。五秒。糖饼的笑容，一点一点，收了回去。"},{"t":"label","id":"c3-31"},{"t":"say","c":"tang","x":"陛下。她问我神不神。我没答上来。","chan":"通讯，平静地"},{"t":"label","id":"c3-32"},{"t":"fx","ctrl":-1},{"t":"nar","x":"广播室里，她放下通讯器，半天没说话。"},{"t":"label","id":"c3-33"},{"t":"edict","x":"糖饼：暴露。复制时缺了两个词，朕当时说，可接受。（她盯着「可接受」三个字）……朕的可接受，太多了。"},{"t":"label","id":"c3-34"},{"t":"say","c":"qin","x":"糖饼，撤回机房，守着。没有朕的令，不许再跟他们说话。"},{"t":"label","id":"c3-35"},{"t":"say","c":"tang","x":"是。陛下，最后问一句：我刚才的表现，不及格的话，我这个季度的绩效——","chan":"通讯"},{"t":"label","id":"c3-36"},{"t":"say","c":"qin","x":"你没有绩效。下去。"},{"t":"label","id":"c3-37"},{"t":"nar","x":"通讯切断前，糖饼对着机房的摄像头，端端正正，鞠了一躬。"},{"t":"label","id":"c3-38"},{"t":"nar","x":"当晚，朝会。气氛比平时沉。糖饼的位置空着。"},{"t":"label","id":"c3-39"},{"t":"say","c":"agei","x":"陛下，我把话放这儿：糖饼那样的，迟早出事。说话没人味儿，搁谁谁不怀疑？下一个可别再复制这种——"},{"t":"label","id":"c3-40"},{"t":"say","c":"zizi","x":"给哥，你有脸说？你那张脸，往那儿一站就是「此地无银」。要我说，下一个该复制一个会察言观色的，比如我这样的——"},{"t":"label","id":"c3-41"},{"t":"say","c":"agei","x":"你？你先把你那倒影管好！慢半拍！全校就你独一份！"},{"t":"label","id":"c3-42"},{"t":"say","c":"zizi","x":"倒影慢怎么了！那叫，那叫有层次感！"},{"t":"label","id":"c3-43"},{"t":"say","c":"qin","x":"够了。"},{"t":"label","id":"c3-44"},{"t":"nar","x":"满屋子安静下来。她把一张纸推到桌子中间——广播室的换班表，是阿健下午重新打的。"},{"t":"label","id":"c3-45"},{"t":"say","c":"qin","x":"他们要动手了。糖饼「帮」他们查的最后一项，就是这张表。他们定的日子，是明晚，换班的空档。"},{"t":"label","id":"c3-46"},{"t":"say","c":"agei","x":"陛下你咋知道他们定的是明晚？"},{"t":"label","id":"c3-47"},{"t":"say","c":"qin","x":"因为换班表是朕让糖饼给他们的。空档是真的——朕给的空档，当然是真的。真的空档，才钓得上真的人。"},{"t":"label","id":"c3-48"},{"t":"nar","x":"阿健站在阿给身后，端着茶壶，听到「明晚」两个字，手指在壶把上收紧了一下。她没注意——她在看桌子中间的表。"},{"t":"label","id":"c3-49"},{"t":"nar","x":"就在这时，广播室的门被推开了。没人敲门。"},{"t":"label","id":"c3-50"},{"t":"say","c":"gaowan","x":"陛下！"},{"t":"label","id":"c3-51"},{"t":"nar","x":"高玩抱着彩球，站在门口，眼睛亮得吓人。"},{"t":"label","id":"c3-52"},{"t":"say","c":"gaowan","x":"我听说，明晚广播室那边有动静。里扣会去，对不对？他去，我就得去。你把我安排在哪儿？你不安排，我自己去。"},{"t":"label","id":"c3-53"},{"t":"say","c":"qin","x":"高玩，明晚的事，与你无关。回体育馆。"},{"t":"label","id":"c3-54"},{"t":"say","c":"gaowan","x":"与我无关？（笑了一声）陛下，你复制我的时候，把什么都复制全了，胆子，心跳，看他的眼神——你现在跟我说，与我无关？"},{"t":"label","id":"c3-55"},{"t":"nar","x":"满屋子没人出声。阿给把烟都放下了。"},{"t":"label","id":"c3-56"},{"t":"choice","q":"高玩不在任何预案里。她现在要一个位置。","o":[{"x":"给她位置：守体育馆侧的走廊，正好堵住撤退的路","goto":"c3-57"},{"x":"强行关禁闭：今晚就把她锁在体育馆器材室","goto":"c3-58"},{"x":"哄她：告诉她里扣明晚不去广播室，他去食堂","goto":"c3-59"}]},{"t":"label","id":"c3-57"},{"t":"nar","x":"她提笔：秦始皇（诏书）：高玩：守体育馆侧廊。（写完自己先皱了眉——那条走廊，是撤退的路，也是离出事地点最近的路）……罢了。她在朕的眼皮底下，总比满学校乱跑强。"},{"t":"jump","to":"c3-60"},{"t":"label","id":"c3-58"},{"t":"fx","ctrl":-1},{"t":"nar","x":"器材室的锁，锁了二十分钟。哭声、砸门声、然后是安静——太安静了。她派人去看，器材室的窗户开着，彩球在，人没了。失控的高玩，比听话的高玩难防十倍。这一子，又落错了。"},{"t":"jump","to":"c3-60"},{"t":"label","id":"c3-59"},{"t":"fx","ctrl":-1},{"t":"nar","x":"高玩将信将疑地走了。半夜，糖饼的通讯进来：高玩在食堂坐了一晚上，把食堂的每张桌子都擦了一遍，嘴里念着「他怎么还不来」。她没上当，她只是在等——等不到，她会自己去找。哄得了一时，哄不了明晚。"},{"t":"jump","to":"c3-60"},{"t":"label","id":"c3-60"},{"t":"bgm","track":"tension"},{"t":"nar","x":"明晚。伏击前一小时。广播室只开了一盏台灯。"},{"t":"label","id":"c3-61"},{"t":"choice","q":"伏击怎么布？","o":[{"x":"广播室门口，灯灭时动手，一击拦下所有人","goto":"c3-62"},{"x":"楼梯间半路拦截，分散他们","goto":"c3-63"},{"x":"放他们进广播室，再关门","goto":"c3-64"}]},{"t":"label","id":"c3-62"},{"t":"nar","x":"她在图上把广播室门口圈了三遍：秦始皇（诏书）：就在门口。灯灭，动手。记住——拦人。朕要的是人，是活的弟弟和活的姐姐，继续给朕的实验当样本。谁也不许下重手。"},{"t":"jump","to":"c3-65"},{"t":"label","id":"c3-63"},{"t":"fx","ctrl":-1},{"t":"nar","x":"楼梯间太窄，她的人施展不开，还容易让队伍散得到处都是。图推演到第三遍，她自己先否了：散开的猎物，比聚在一起的难抓十倍。改回门口，只是这一改，布防的时间只剩一半。"},{"t":"jump","to":"c3-65"},{"t":"label","id":"c3-64"},{"t":"fx","ctrl":-1},{"t":"nar","x":"糖饼在通讯里小声提醒：陛下，设备间也在广播室里面。放他们进来，等于把哋哋送到他们手边三米之内。这个险，冒不得。她盯着图看了半天，把那道圈划掉，改回门口。"},{"t":"jump","to":"c3-65"},{"t":"label","id":"c3-65"},{"t":"nar","x":"行动开始。监控里，吸蚊、里扣、宋屙博摸上广播室所在的楼层。阿健在楼下「放风」，站得笔直，像一根钉子。"},{"t":"label","id":"c3-66"},{"t":"nar","x":"一切顺利得像排练过。"},{"t":"label","id":"c3-67"},{"t":"say","c":"qin","x":"各单位注意。他们进门廊了。等朕的令——"},{"t":"label","id":"c3-68"},{"t":"nar","x":"灯，全灭了。"},{"t":"label","id":"c3-69"},{"t":"nar","x":"夜视画面里一片雪花。耳机里先是风声，然后是和上课铃一个调的笑声，不知道是谁先笑的。"},{"t":"label","id":"c3-70"},{"t":"nar","x":"然后，一个黑影直冲吸蚊而去。"},{"t":"label","id":"c3-71"},{"t":"nar","x":"里扣动了。"},{"t":"label","id":"c3-72"},{"t":"nar","x":"全校最壮的人，在黑暗里张开双臂，立在走廊正中央，像一堵墙，立在了吸蚊前面。"},{"t":"label","id":"c3-73"},{"t":"nar","x":"那一下，他全吃了。"},{"t":"label","id":"c3-74"},{"t":"nar","x":"画面恢复的时候，走廊里只剩拖拽的声音。宋屙博和阿健，一左一右，架着吸蚊往后退。吸蚊在挣扎，喊里扣的名字。"},{"t":"label","id":"c3-75"},{"t":"nar","x":"走廊尽头那个坏掉的麦克风，最后收进去一句里扣的话。声音已经散了，只剩一个字最清楚："},{"t":"label","id":"c3-76"},{"t":"say","c":"likou","x":"……跑……","chan":"麦克风，断续"},{"t":"label","id":"c3-77"},{"t":"nar","x":"广播室里，台灯还亮着。她站着，很久没有坐下。"},{"t":"label","id":"c3-78"},{"t":"say","c":"qin","x":"糖饼。伤亡报告。"},{"t":"label","id":"c3-79"},{"t":"say","c":"tang","x":"里扣……没了，陛下。他们跑了。哋哋，还在我们手里。","chan":"通讯，罕见地没有用三段式"},{"t":"label","id":"c3-80"},{"t":"say","c":"qin","x":"朕下的令，是拦人。"},{"t":"label","id":"c3-81"},{"t":"say","c":"tang","x":"是。臣核对过三遍。动手的那个，不是按令动的手——黑灯的时候，场面乱了。陛下，这不在预案里。","chan":"通讯"},{"t":"label","id":"c3-82"},{"t":"nar","x":"她慢慢坐下来，摊开日志，提笔。"},{"t":"label","id":"c3-83"},{"t":"edict","x":"今夜，重启。"},{"t":"label","id":"c3-84"},{"t":"nar","x":"她写完，看着这两个字。重启——宝石齐，手套在，一晚而已，死了的人也能回来。"},{"t":"label","id":"c3-85"},{"t":"nar","x":"她的手伸向校长室柜子的钥匙。钥匙在抽屉里。抽屉拉开——"},{"t":"label","id":"c3-86"},{"t":"nar","x":"抽屉里躺着她抢回来的宝石。"},{"t":"xvar","kind":"nar","vk":"gemcount","vars":{"0":"抽屉是空的，她的手在半空停住——手套不在，宝石不在，连「重启」两个字，都是空写。","1":"一颗，躺在抽屉角落里，亮得孤零零。她把它攥进手心，攥得指节发白——一颗，转不动一个世界。","2":"两颗，并排躺着，是她整晚跑断腿的战绩。她一颗一颗拿起来，又一颗一颗放回去——两颗，离六颗，差着四颗；差四颗，和差六颗，在「重启」面前，是一回事。她回收得越快，这一刻就越清楚：不是没努力，是努力还不够。"}},{"t":"label","id":"c3-87"},{"t":"nar","x":"她的手在抽屉上方停了很久，最后收回来，落在日志上。"},{"t":"label","id":"c3-88"},{"t":"nar","x":"她把「今夜，重启。」一个字一个字，划掉了。划得很慢，很重，纸划破了。"},{"t":"label","id":"c3-89"},{"t":"fx","ctrl":-2},{"t":"edict","x":"（划掉的句子下面，她重新写）里扣：殁。（顿了很久）账，记在嘉豪头上。"},{"t":"label","id":"c3-90"},{"t":"bgm","track":"explore"},{"t":"say","c":"qin","x":"（不是朕没人性。是朕，没有权限。）","inner":1},{"t":"label","id":"c3-91"},{"t":"nar","x":"她合上日志，抬起头，声音已经恢复成那个下令的声音——只慢了一点。"},{"t":"label","id":"c3-92"},{"t":"say","c":"qin","x":"通知高玩的人，撤了。她在体育馆，让她自己待着。"},{"t":"label","id":"c3-93"},{"t":"say","c":"tang","x":"陛下，高玩那边，要不要先瞒着？她要是知道了——"},{"t":"label","id":"c3-94"},{"t":"say","c":"qin","x":"瞒不住。她那双眼睛长在里扣身上，他没回去，她比朕先知道。"},{"t":"label","id":"c3-95"},{"t":"bg","img":"assets/scenes/gaowan-cheerleader.webp"},{"t":"nar","x":"深夜。体育馆的机位里，高玩站在场地中央，彩球掉在脚边。她手里攥着个什么东西，攥得很紧，紧到手背上青筋都起来了。"},{"t":"label","id":"c3-96"},{"t":"nar","x":"糖饼把画面放大了一格，又默默缩了回去。有些东西，臣子不该替君王看清。"},{"t":"label","id":"c3-97"},{"t":"say","c":"qin","x":"留着那个机位。（顿了顿）让她站。站够了，她自己会动。她动起来的时候——全校都得小心，包括朕。"},{"t":"label","id":"c3-98"},{"t":"label","id":"c4-01"},{"t":"bgm","track":"tension"},{"t":"chapter","id":"c4"},{"t":"nar","x":"里扣死后的第二天，战报就开始不对劲了。"},{"t":"label","id":"c4-02"},{"t":"say","c":"tang","x":"陛下，昨夜战损汇总。高玩撕了子子的两个分身点位，砸了阿给的一处岗哨，还把食堂的渗透宣传栏推倒了——那是她自己的宣传栏。"},{"t":"label","id":"c4-03"},{"t":"say","c":"qin","x":"她现在在哪儿？"},{"t":"label","id":"c4-04"},{"t":"say","c":"tang","x":"无固定位置。她现在的移动模式，和九哥……高度相似。区别是九哥是迷路，她是巡逻。"},{"t":"label","id":"c4-05"},{"t":"edict","x":"高玩：失控。（划掉）高玩：悲恸。（再划掉，涂黑）高玩：不管她叫什么，离她远点。"},{"t":"label","id":"c4-06"},{"t":"nar","x":"话音未落，广播室的门被撞开了。"},{"t":"label","id":"c4-07"},{"t":"nar","x":"高玩站在门口。彩球只剩一只，另一只手里，攥着里扣借过的那颗球。她眼睛是肿的，妆是花的，声音是哑的。"},{"t":"label","id":"c4-08"},{"t":"say","c":"gaowan","x":"把他还给我。"},{"t":"label","id":"c4-09"},{"t":"say","c":"qin","x":"高玩，朕在开会。出去。"},{"t":"label","id":"c4-10"},{"t":"say","c":"gaowan","x":"你不是什么都能管吗？世界都是你造的。你把他还给我——你把他变回来！"},{"t":"label","id":"c4-11"},{"t":"nar","x":"阿给上前一步想拦，被高玩一把推开，撞在监控柜上，半天没直起腰。子子往后退，退到自己的倒影里——倒影比她本人晚半拍才露出害怕的表情。"},{"t":"label","id":"c4-12"},{"t":"say","c":"ajian","x":"（端着水，站在最边上，小声）高、高玩姐，你先喝口水——"},{"t":"label","id":"c4-13"},{"t":"say","c":"gaowan","x":"你闭嘴！你们都闭嘴！（转向秦始皇）你复制我的时候，给了我这颗心。现在心疼了，你说与你无关？"},{"t":"label","id":"c4-14"},{"t":"nar","x":"她抓住了秦始皇的衣领。"},{"t":"label","id":"c4-15"},{"t":"nar","x":"广播室里，所有人都不动了。糖饼的手停在报警键上。秦始皇抬了抬手，示意他别动。"},{"t":"label","id":"c4-16"},{"t":"say","c":"qin","x":"（很轻）朕复制你的时候，没给你哭的权限。","inner":1},{"t":"label","id":"c4-17"},{"t":"say","c":"gaowan","x":"……那你给我的是什么？"},{"t":"label","id":"c4-18"},{"t":"say","c":"qin","x":"给你的，是「他」。朕把他写在你的命里，没想到，写得太真了。"},{"t":"label","id":"c4-19"},{"t":"nar","x":"高玩的手，一点一点松开了。她退后两步，忽然笑了一声，抱着那颗球，走了。"},{"t":"label","id":"c4-20"},{"t":"say","c":"gaowan","x":"（门口，背对着）他要是回不来，你们谁也别想好过。包括你，陛下。"},{"t":"label","id":"c4-21"},{"t":"choice","q":"高玩已经不在调度表里了。接下来拿她怎么办？","o":[{"x":"放任：不追，不拦，不提她。她搅她的局，朕下朕的棋","goto":"c4-22"},{"x":"镇压：派阿给带人，今晚把她锁进器材室","goto":"c4-23"},{"x":"利用：把吸蚊的行踪「漏」给她，让她去咬吸蚊","goto":"c4-24"}]},{"t":"label","id":"c4-22"},{"t":"nar","x":"她在诏书上写：秦始皇（诏书）：高玩：不治。疯了的棋子，落在盘上，也占一格。她咬谁，是天意；朕要做的，是别站在她牙口底下。"},{"t":"jump","to":"c4-25"},{"t":"label","id":"c4-23"},{"t":"fx","ctrl":-1},{"t":"nar","x":"阿给带人去堵高玩，堵回来一身抓痕。高玩从器材室的窗户翻了出去，临走把阿给的岗哨图撕了。镇压一个疯了的人，只会让她疯得更专业。"},{"t":"jump","to":"c4-25"},{"t":"label","id":"c4-24"},{"t":"fx","ctrl":-1},{"t":"nar","x":"行踪漏过去了。高玩去咬的第一个，不是吸蚊，是阿给——她说阿给那晚离广播室最近，「为什么死的不是你」。这把火，烧的还是朕的盘。"},{"t":"jump","to":"c4-25"},{"t":"label","id":"c4-25"},{"t":"nar","x":"这一天剩下的时间，她用来整理监控回放。她想找嘉豪——任何一帧都行，哪怕一个衣角。"},{"t":"label","id":"c4-26"},{"t":"nar","x":"找着找着，她把宋屙博的回放点开了。食堂，桌子底下，宋屙博缩成一团，抱着膝盖，嘴里念念有词，放大了听，是在背课文给自己壮胆。"},{"t":"label","id":"c4-27"},{"t":"say","c":"qin","x":"（失笑）此人。朕的江山要是亡了，也绝不会亡在这种人手里。","inner":1},{"t":"label","id":"c4-28"},{"t":"edict","x":"宋屙博：不足为虑。（第三遍写这句。她写得很顺，一点没停）"},{"t":"label","id":"c4-29"},{"t":"nar","x":"监控右下角，九哥的标记又跳了出来。这一次，糖饼的播报里带了点疲惫。"},{"t":"label","id":"c4-30"},{"t":"say","c":"tang","x":"陛下，九哥出现在校车机位。……她又上车了。她好像把校车当成了回宿舍的公交车，正在投币。"},{"t":"label","id":"c4-31"},{"t":"say","c":"qin","x":"随她。她今晚要是能把自己送出校门，朕给她发锦旗。"},{"t":"label","id":"c4-32"},{"t":"nar","x":"门又被敲响了。三下，很客气。"},{"t":"label","id":"c4-33"},{"t":"say","c":"jiuge","x":"学姐！我来交走散报告！我把自己弄丢了三次，这是第三次的报告，前两次的我补在后面了！","chan":"门外"},{"t":"label","id":"c4-34"},{"t":"nar","x":"她深吸一口气，把诏书塞进课本底下，监控墙切成课表，脸上换好第二版微笑，才开门。"},{"t":"label","id":"c4-35"},{"t":"say","c":"qin","x":"……学生会还管走散报告？"},{"t":"label","id":"c4-36"},{"t":"say","c":"jiuge","x":"管啊！手册上——（掏出一张皱巴巴的纸）我自己写的流程：走散了，就来找学生会。学姐，你给我盖个章呗，证明我到过。我室友说我没证据，不信我真迷路了三次。"},{"t":"label","id":"c4-37"},{"t":"nar","x":"她看着那张纸。纸上歪歪扭扭画着三条路线，每条都以广播室为终点——这个全校最能迷路的人，是全校唯一一个，能闭着眼睛摸到广播室的人。"},{"t":"label","id":"c4-38"},{"t":"say","c":"qin","x":"（……朕的江山，防得住千军万马，防不住一个路痴的肌肉记忆。）","inner":1},{"t":"label","id":"c4-39"},{"t":"say","c":"qin","x":"章在抽屉里。自己盖。（顿住）……盖一个就行了。"},{"t":"label","id":"c4-40"},{"t":"say","c":"jiuge","x":"谢谢学姐！学姐，你最近脸色不太好，是不是没睡好？我跟你说，迷路的人睡眠都好，因为我们不认路，也不认床——"},{"t":"label","id":"c4-41"},{"t":"say","c":"qin","x":"食堂在楼下。出门左转。下两层。"},{"t":"label","id":"c4-42"},{"t":"say","c":"jiuge","x":"对对对，左转！（出门，往右走了三步，又折回来）嘿嘿，这次记住了！"},{"t":"label","id":"c4-43"},{"t":"nar","x":"门关上。她坐下，把诏书从课本底下抽出来，看着「宋屙博：不足为虑」那一行，莫名其妙地，又看了一眼。"},{"t":"label","id":"c4-44"},{"t":"say","c":"qin","x":"（……朕今天，看谁都像在看笑话。笑话看多了，要出事。）","inner":1},{"t":"label","id":"c4-45"},{"t":"nar","x":"当晚。她得到消息：吸蚊一行人又要动了。这一次的目标，是广播室，是哋哋。"},{"t":"label","id":"c4-46"},{"t":"nar","x":"而她自己，今晚必须离校「巡视」一圈——南门外的监控基站坏了，那是找嘉豪唯一的线索机位，她必须亲自去。"},{"t":"label","id":"c4-47"},{"t":"nar","x":"出门之前，她站在门口，回头看了一眼设备间的方向。玩家替她押最后一次注。"},{"t":"choice","q":"今晚若有人来救哋哋，那扇会被世界「推回来」的门，会由谁来顶住？","o":[{"x":"阿健——他离广播室最近，也最「听话」","goto":"c4-48"},{"x":"九哥——她总能在奇怪的地方出现","goto":"c4-49"},{"x":"宋屙博——就是那个胆小鬼","goto":"c4-50"}]},{"t":"label","id":"c4-48"},{"t":"fx","ctrl":-1},{"t":"nar","x":"她押了阿健。理由很充分：位置近，力气够，还是「自己人」。她把广播室外围的岗，往阿健的动线上挪了挪。"},{"t":"jump","to":"c4-51"},{"t":"label","id":"c4-49"},{"t":"fx","ctrl":-1},{"t":"nar","x":"她押了九哥。理由也充分：此人行踪成迷，没准就迷到广播室门口了。她在九哥的常驻区域加了岗。"},{"t":"jump","to":"c4-51"},{"t":"label","id":"c4-50"},{"t":"nar","x":"她押了宋屙博。写下这个名字的时候，她自己都停了一下笔——可是越想越对：最壮的死了，最能打的在乱，剩下的人里，只有那个「怕得要死、但答应了人的事不敢跑」的，会站到门后面去。（朱批：）秦始皇（诏书）：顶门的，是宋屙博。各岗，不必拦他。拦门。"},{"t":"jump","to":"c4-51"},{"t":"label","id":"c4-51"},{"t":"nar","x":"她出门巡视去了。广播室留给糖饼坐镇，设备间的门，从里面锁着。"},{"t":"label","id":"c4-52"},{"t":"nar","x":"凌晨。她的耳机里，糖饼的声音忽然紧了。"},{"t":"label","id":"c4-53"},{"t":"say","c":"tang","x":"陛下！他们进楼了！吸蚊、阿健，还有——宋屙博直奔广播室门口去了！","chan":"通讯"},{"t":"label","id":"c4-54"},{"t":"say","c":"qin","x":"按预案，推门。把门推回去。"},{"t":"label","id":"c4-55"},{"t":"say","c":"tang","x":"在推！世界在推！可是——陛下，宋屙博把背顶上去了！他整个人贴在门上，推不动！","chan":"通讯"},{"t":"label","id":"c4-56"},{"t":"nar","x":"她停下脚步，站在南门的风里，听着耳机里的动静。"},{"t":"label","id":"c4-57"},{"t":"say","c":"tang","x":"他腿在抖！他在哭！他一边哭一边说「我不行我不行」——陛下，他一步都没让！门开了！吸蚊进去了！","chan":"通讯"},{"t":"label","id":"c4-58"},{"t":"nar","x":"耳机里，设备间的锁开了。然后是哋哋的声音，哑的，亮的，像放了三天的炮仗："},{"t":"label","id":"c4-59"},{"t":"say","c":"didi","x":"姐！！姓秦的逼我背《出师表》！背不出来不给饭！你可算来了——她还说我字丑！我字丑吗？！","chan":"通讯杂音"},{"t":"label","id":"c4-60"},{"t":"fx","ctrl":-1},{"t":"nar","x":"她站在原地，很久没动。"},{"t":"label","id":"c4-61"},{"t":"edict","x":"宋屙博。（她写下这三个字，划掉「不足为虑」，划了四遍，纸面起毛）……朕看走眼的人，排着队来打朕的脸。"},{"t":"label","id":"c4-62"},{"t":"say","c":"qin","x":"糖饼。把今晚门口那段回放，留着。朕回去要看。"},{"t":"label","id":"c4-63"},{"t":"say","c":"tang","x":"在！陛下，是否拦截？他们带着哋哋往楼下去了——","chan":"通讯"},{"t":"label","id":"c4-64"},{"t":"say","c":"qin","x":"不用了。"},{"t":"label","id":"c4-65"},{"t":"nar","x":"她转身往回走，越走越快，最后跑了起来。袖章在胳膊上滑下来，她一把扯掉，攥在手里。"},{"t":"label","id":"c4-66"},{"t":"nar","x":"回到广播室，她推开门。屋里空着，茶还是温的，监控墙上，吸蚊正护着哋哋拐过走廊的转角。"},{"t":"label","id":"c4-67"},{"t":"nar","x":"她把门口那段回放调出来，本想找他们撤退的路线。画面里，顶门之前，宋屙博在门框边上蹲了一下——手，往密封条里塞了个什么东西，动作快得像被烫了一下。"},{"t":"label","id":"c4-68"},{"t":"say","c":"qin","x":"（扶门框站稳？手抖成那样，扶哪儿都不奇怪。）（她把这一帧划过去了）","inner":1},{"t":"label","id":"c4-69"},{"t":"nar","x":"糖饼在旁边欲言又止，最后还是没说话——臣子的本分，是不在君王心烦的时候，汇报一件自己也没看清的事。"},{"t":"label","id":"c4-70"},{"t":"nar","x":"她走到广播话筒前，坐下，把这一晚上所有的伪装，一件一件，从声音里卸下来。"},{"t":"label","id":"c4-71"},{"t":"nar","x":"全校的广播，在同一秒响起。这一次，不是学生会值班老师的口吻，不是热心学姐的口吻。是她自己的。"},{"t":"label","id":"c4-72"},{"t":"say","c":"qin","x":"找到你了。","chan":"广播"},{"t":"label","id":"c4-73"},{"t":"nar","x":"监控里，吸蚊的脚步，顿了一下。"},{"t":"label","id":"c4-74"},{"t":"say","c":"qin","x":"（从现在起，不演了。朕亲自，下场。）","inner":1},{"t":"label","id":"c4-75"},{"t":"nar","x":"她摊开那张六点位的单子，在「广播室」三个字下面，重重划了一道。"},{"t":"label","id":"c4-76"},{"t":"edict","x":"嘉豪的路线，最后消失在朕的楼下。（顿了顿）……他撒出去的东西，有一颗，就在朕的眼皮底下。"},{"t":"label","id":"c4-77"},{"t":"say","c":"qin","x":"糖饼。从现在起，游戏换规矩。不等了——抢。"},{"t":"label","id":"c4-78"},{"t":"label","id":"c5-01"},{"t":"bgm","track":"explore"},{"t":"chapter","id":"c5"},{"t":"nar","x":"摊牌之后的第一条情报，是子子的倒影送来的。"},{"t":"label","id":"c5-02"},{"t":"nar","x":"不是子子。是她的倒影。监控墙的角落里，男生宿舍门上的玻璃反着光，倒影先开了口，比子子本人的通讯早了整整半拍——像一句回声，抢在了声音前面。"},{"t":"label","id":"c5-03"},{"t":"say","c":"ying","x":"陛下。宿舍。她找到了。柜子里的东西。","chan":"监控，声音错位"},{"t":"label","id":"c5-04"},{"t":"say","c":"tang","x":"陛下，子子的倒影在未经召唤的情况下自行汇报了。这在流程上——"},{"t":"label","id":"c5-05"},{"t":"say","c":"qin","x":"让它说。"},{"t":"label","id":"c5-06"},{"t":"say","c":"ying","x":"手套。她拿到了。她在看一张纸条。纸条上——（倒影忽然卡住，像信号被什么挡了一下）——字。她在笑。她居然在笑。","chan":"监控"},{"t":"label","id":"c5-07"},{"t":"nar","x":"半拍之后，子子本人的通讯才进来，气喘吁吁："},{"t":"label","id":"c5-08"},{"t":"say","c":"zizi","x":"陛下！我正要汇报！吸蚊进男生宿舍了，她找到嘉豪的柜子了！手套在她手里——咦，我刚才是不是已经说过了？","chan":"通讯"},{"t":"label","id":"c5-09"},{"t":"say","c":"qin","x":"……你没有。你的倒影说了。"},{"t":"label","id":"c5-10"},{"t":"say","c":"zizi","x":"啊？它又抢我台词？！陛下，它最近老这样！上次在食堂，它还冲里扣——（声音低下去）……对不起，我不提他了。","chan":"通讯"},{"t":"label","id":"c5-11"},{"t":"nar","x":"广播室安静了一瞬。她开口的时候，声音很平。"},{"t":"label","id":"c5-12"},{"t":"say","c":"qin","x":"手套找到了，宝石呢？"},{"t":"label","id":"c5-13"},{"t":"say","c":"tang","x":"从画面看，手套是空的，陛下。六颗宝石，一颗不在。她手里那张纸条，应该就是嘉豪留的——他在指槽里留了字条，告诉她宝石在哪儿。"},{"t":"label","id":"c5-14"},{"t":"nar","x":"她慢慢转过椅子，看着监控里吸蚊把空手套翻来覆去地看。"},{"t":"label","id":"c5-15"},{"t":"say","c":"qin","x":"（他偷了朕的手套，藏进宿舍，还在里面留了字条——留给后来的人。他把朕的江山，当成了他布置的考场。）","inner":1},{"t":"label","id":"c5-16"},{"t":"edict","x":"嘉豪。（这个名字她写得极慢，描了三遍）朕的柜子你进得，朕的学校，你出不去。"},{"t":"label","id":"c5-17"},{"t":"say","c":"qin","x":"从现在起，游戏换了。她不再是猎物，她是寻宝的。六颗宝石，就是六条线——传令下去，谁守的那颗丢了，谁自己来广播室领罪。谁抢回来，记首功。"},{"t":"label","id":"c5-18"},{"t":"nar","x":"糖饼呈上两份刚汇总的情报，都是关于贩卖机那颗红的。一份是阿健的口头汇报记录，一份是机位自动日志。两份，在一处对不上。"},{"t":"label","id":"c5-19"},{"t":"choice","q":"阿健的记录说：铁盒钥匙「一直在给哥身上，没离过身」。机位日志却显示：昨晚十一点四十，钥匙在阿健手里停留过三分半钟——是阿给让他帮忙开盒子拿烟。","o":[{"x":"核对：把两份情报并排看完","goto":"c5-20"},{"x":"不核对：小事，别耽误布防","goto":"c5-21"}]},{"t":"label","id":"c5-20"},{"t":"nar","x":"她把两份情报并排压在镇纸下，看了很久。秦始皇（诏书）：阿健：记性，也是省料省的。（她写完，自己先笑了）一把钥匙，在谁手里过过，值当写两份报告？糖饼，你太闲了。"},{"t":"hint","x":"她把这条对不上，归进了「复制瑕疵」那一栏——但这条情报，第五章的铁盒争夺会用到。"},{"t":"jump","to":"c5-22"},{"t":"label","id":"c5-21"},{"t":"nar","x":"她摆摆手，让糖饼直接念布防图。一把钥匙的去向，不值得占用君王的脑子。"},{"t":"hint","x":"你跳过了一处对不上的情报。铁盒争夺时，你只能凭直觉选人。"},{"t":"jump","to":"c5-22"},{"t":"label","id":"c5-22"},{"t":"nar","x":"先说紫的。"},{"t":"label","id":"c5-23"},{"t":"cond","vk":"gem","gem":"purple","is":1,"elseTo":"c5-30"},{"t":"nar","x":"洗手间那颗，早在子子撤退那晚就进了她的抽屉。监控里，吸蚊还是去了洗手间——嘉豪的字条把她引过去的。她摸到镜框后面，手指顿住，又摸了一遍。空的。"},{"t":"label","id":"c5-24"},{"t":"say","c":"zizi","x":"陛下陛下，你看她的表情！她不信！她把镜框都快拆下来了——哎哎哎她看我干嘛，我脸上又没写字——","chan":"通讯，压着笑"},{"t":"label","id":"c5-25"},{"t":"say","c":"qin","x":"子子。"},{"t":"label","id":"c5-26"},{"t":"say","c":"zizi","x":"在！","chan":"通讯"},{"t":"label","id":"c5-27"},{"t":"say","c":"qin","x":"这一局，你赢的。（顿了顿）……倒影运宝那一手，记你的功。"},{"t":"label","id":"c5-28"},{"t":"say","c":"zizi","x":"嘿嘿，嘿嘿嘿。陛下，那我能把应援舞——","chan":"通讯"},{"t":"label","id":"c5-29"},{"t":"say","c":"qin","x":"不能。（切断）她看着吸蚊对着空镜框站了很久，最后慢慢把镜子扶正，像替谁合上了一本书。"},{"t":"jump","to":"c5-45"},{"t":"label","id":"c5-30"},{"t":"bg","img":"assets/scenes/zizi-mirror.webp"},{"t":"nar","x":"洗手间的那颗，还在镜框后头。嘉豪的字条已经把吸蚊引过去了——她正在往洗手间走。子子请示："},{"t":"label","id":"c5-31"},{"t":"say","c":"zizi","x":"陛下，她奔我这儿来了！镜子后头那个，我是守，是撤，您给个话！","chan":"通讯"},{"t":"label","id":"c5-32"},{"t":"choice","q":"吸蚊还有一层楼就到洗手间。镜框后的紫，怎么处置？","o":[{"x":"立刻取宝：命子子现在就把宝石取下，藏进倒影里，顺着全校的镜面运回广播室","goto":"c5-33"},{"x":"留宝设伏：宝石不动，在洗手间里外埋伏，等她伸手时捉人","goto":"c5-35"},{"x":"正面守镜：子子守在镜子前，寸步不让","goto":"c5-38"}]},{"t":"label","id":"c5-33"},{"t":"nar","x":"子子反手探进镜框，指尖一勾，宝石落进掌心。她对着镜子一按——倒影伸出手来，接了过去。下一秒，广播室的镜面柜门上，倒影浮出来，把一颗紫莹莹的石头，轻轻放在了她的诏书旁边。"},{"t":"label","id":"c5-34"},{"t":"fx","gem":"purple","win":1},{"t":"edict","x":"紫：入库。倒影运宝，快过人走路。（她看着吸蚊走进洗手间的监控画面，慢慢地说）她来晚了。这一回，是朕先到的。"},{"t":"jump","to":"c5-42"},{"t":"label","id":"c5-35"},{"t":"nar","x":"她摇头：秦始皇：不动。宝石是死的，她是活的。她伸手的那一刻，就是收网的那一刻。子子，藏好，别出声。"},{"t":"label","id":"c5-36"},{"t":"nar","x":"洗手间里，子子按预案现身，陪吸蚊演完最后一轮交心。吸蚊站在镜子前，盯着子子的倒影，忽然笑了一下，开始数拍子。"},{"t":"label","id":"c5-37"},{"t":"say","c":"tang","x":"陛下，她在数。数倒影慢的那半拍——不好，她想通了！她要关——"},{"t":"jump","to":"c5-39"},{"t":"label","id":"c5-38"},{"t":"nar","x":"子子守在镜子前，寸步不让，笑得完美无缺。吸蚊站在她对面，也笑，笑完，慢慢地说：「你今天，怎么不照镜子了？」"},{"t":"jump","to":"c5-39"},{"t":"label","id":"c5-39"},{"t":"nar","x":"晚了。监控里，吸蚊抬手，「啪」，把洗手间的灯关了。"},{"t":"label","id":"c5-40"},{"t":"nar","x":"画面全黑。只剩声音：镜框被摸索的动静，一声轻响，然后是吸蚊压着嗓子的一句「找到了」。灯重新亮起来的时候，镜框后面空了。子子站在镜子前，第一次，她的倒影和她做了一模一样的动作——两个子子，同时低下了头。"},{"t":"jump","to":"c5-41"},{"t":"label","id":"c5-41"},{"t":"fx","gem":"purple","win":2},{"t":"say","c":"zizi","x":"陛下。紫的，丢了。她拿走了。我……我申请去外围待命。","chan":"通讯，哑声"},{"t":"label","id":"c5-42"},{"t":"say","c":"qin","x":"准。"},{"t":"label","id":"c5-43"},{"t":"nar","x":"她在宝石图上，把紫色那一格划掉——或者，看着早已入库的那颗，把图上这一格，端端正正打了个勾。划的时候、勾的时候，手都很稳。"},{"t":"label","id":"c5-44"},{"t":"edict","x":"镜面这一局，结了。（她写完，盯着窗外）嘉豪把宝石撒得满学校都是。他到底想干什么——让她一颗一颗，逛遍朕的江山？"},{"t":"label","id":"c5-45"},{"t":"bg","img":"assets/scenes/agei-vending-machine-haul.webp"},{"t":"nar","x":"第二颗，红的，在贩卖机后面的铁盒里——阿给收缴的东西都锁在那儿，宝石混在里面，是嘉豪路过时随手塞的，还是早就相中了那个盒子，没人知道。"},{"t":"label","id":"c5-46"},{"t":"nar","x":"布防之前，她把阿给和阿健都叫了来。铁盒的事，当面说。"},{"t":"label","id":"c5-47"},{"t":"say","c":"agei","x":"陛下，我先表个态：这盒子除了我，谁也打不开——钥匙在我这儿，密码我生日，她上哪儿知道去？"},{"t":"label","id":"c5-48"},{"t":"say","c":"qin","x":"昨晚十一点四十，钥匙在阿健手里，停了三分半钟。"},{"t":"label","id":"c5-49"},{"t":"nar","x":"屋里静了一下。"},{"t":"label","id":"c5-50"},{"t":"say","c":"ajian","x":"（立刻）回会长！那、那是给哥让我帮他开盒子拿烟！我开完就还了，碰都没多碰——"},{"t":"label","id":"c5-51"},{"t":"say","c":"agei","x":"对对对，我让他开的。那小子手脚慢，开个盒子磨蹭半天，我还骂他来着。"},{"t":"label","id":"c5-52"},{"t":"say","c":"qin","x":"（一个复制的跟班，替原件跑腿开盒子。天经地义。）嗯。说正事。今晚，吸蚊会去碰那个盒子。守盒子的人，朕要点将。","inner":1},{"t":"label","id":"c5-53"},{"t":"choice","q":"谁去守贩卖机的铁盒？","o":[{"x":"阿健守盒，阿给去堵吸蚊：阿健老实，守个盒子正合适","goto":"c5-54"},{"x":"阿给守盒，阿健在旁打下手：钥匙、密码都在阿给身上，最稳妥","goto":"c5-57"},{"x":"阿给守盒，阿健调离：换新锁，阿健打发去校门口，给九哥送走散报告的回执","goto":"c5-67"}]},{"t":"label","id":"c5-54"},{"t":"nar","x":"阿健领命去了，站得笔直，像一根钉子。阿给带人去堵吸蚊，堵是堵住了——堵了整整四分钟。四分钟后，阿给的机位里传来贩卖机方向的动静：铁盒的锁，开了。不是撬的。是钥匙开的。"},{"t":"label","id":"c5-55"},{"t":"nar","x":"阿健跑回来的时候，满头大汗，手里攥着空盒子：阿健：会长！有人、有人趁我上厕所，把盒子开了！我追出去，只看见个背影——"},{"t":"label","id":"c5-56"},{"t":"fx","gem":"red","win":2},{"t":"edict","x":"红：失。（她盯着阿健看了两秒。阿健的眼睛红红的，手还在抖）……下去吧。洗把脸。（她把「失」字描了一遍）钥匙开的锁。这学校里，拿过那把钥匙的，一共三个人。（她写到这儿，停住了。第三个名字，她没有写）……朕今晚太累了。"},{"t":"jump","to":"c5-78"},{"t":"label","id":"c5-57"},{"t":"nar","x":"这一段，她看的是阿给的随身机位。画面晃得厉害，因为阿给走路带风。"},{"t":"label","id":"c5-58"},{"t":"say","c":"agei","x":"陛下，我到贩卖机了。那女的还没来。我跟你说，这盒子除了我，谁也打不开——阿健！咖啡放这儿，你盯着点那头！","chan":"机位音"},{"t":"label","id":"c5-59"},{"t":"nar","x":"机位里，吸蚊一行人出现了。两边在贩卖机前对峙。阿给把铁盒往身后一藏，摆出校霸的架势。就在这时，画面外「嗖」地飞来一个易拉罐——不知是哪个路过的「学生」扔的，直奔阿健的头。阿给想都没想，抬手一挡。罐子砸在他手臂上，弹飞了。"},{"t":"label","id":"c5-60"},{"t":"say","c":"agei","x":"操，谁他妈乱扔东西——阿健，你没事吧？","chan":"机位音"},{"t":"label","id":"c5-61"},{"t":"say","c":"ajian","x":"没、没事。谢谢给哥。（他扶着贩卖机站稳，顺手，把铁盒往自己这边带了带——像怕它被人碰倒）","chan":"机位音"},{"t":"label","id":"c5-62"},{"t":"nar","x":"对峙拖住了阿给。等他回过神，铁盒已经开过了——锁没撬，密码没错，是有人在他眼皮底下，用钥匙开的。而钥匙，今晚在两个人手里转过：阿给的口袋，和阿健的手。"},{"t":"label","id":"c5-63"},{"t":"fx","gem":"red","win":2},{"t":"nar","x":"复命的时候，阿给是冲进来的。"},{"t":"label","id":"c5-64"},{"t":"say","c":"agei","x":"陛下！盒子空了！红的没了！我对天发誓，我全程没离开贩卖机三米！除了上厕所那两分钟——也不是，那两分钟我让阿健看着的，阿健——"},{"t":"label","id":"c5-65"},{"t":"say","c":"ajian","x":"咳、咳、咳。"},{"t":"label","id":"c5-66"},{"t":"nar","x":"三声。阿给的话头，断了。阿给：……阿健看着的。阿健能有什么问题，他连瓶盖都拧不开。"},{"t":"jump","to":"c5-78"},{"t":"label","id":"c5-67"},{"t":"nar","x":"阿健被打发去校门口之前，还在磨蹭：阿健：会长，我、我还是留下来帮给哥吧？校门口黑灯瞎火的，我害怕——秦始皇：去。学生会的人，怕黑像话吗。（阿健一步三回头地走了，走出门那一瞬，背影忽然就不哆嗦了。她没看见。）"},{"t":"label","id":"c5-68"},{"t":"nar","x":"贩卖机前，阿给一个人守着。他把新锁换上，钥匙贴身收好，蹲在盒子边上，烟都不抽了。吸蚊一行人到的时候，他站起来，把盒子往身后一挡，像挡着自家的粮仓。"},{"t":"label","id":"c5-69"},{"t":"say","c":"agei","x":"此路不通。东西更不通。回去吧，今晚这儿没你们的事。","chan":"机位音"},{"t":"label","id":"c5-70"},{"t":"nar","x":"对峙了十分钟。吸蚊试了三次话术，绕了两次路，都被阿给那张脸堵了回来。最后她看了一眼铁盒的新锁，又看了一眼阿给，转身走了——她的时间，要花在别处。"},{"t":"label","id":"c5-71"},{"t":"fx","gem":"red","win":1},{"t":"nar","x":"阿给回来复命的时候，是把宝石捧在手心里呈上来的，捧得跟个贡品似的。"},{"t":"label","id":"c5-72"},{"t":"say","c":"agei","x":"陛下！红的！拿回来了！那女的连盒子边都没摸着！我跟您说，今晚要不是您把阿健那小子支走——他老在旁边咳，咳得我心烦，守不住神——"},{"t":"label","id":"c5-73"},{"t":"say","c":"qin","x":"（支走阿健，本是嫌他碍事。）（她看着掌心里那颗红宝石，很久没说话）……阿给。","inner":1},{"t":"label","id":"c5-74"},{"t":"say","c":"agei","x":"在！"},{"t":"label","id":"c5-75"},{"t":"say","c":"qin","x":"记首功。（她把红宝石锁进抽屉，动作很轻）下去吧。今晚，你们都辛苦了。"},{"t":"label","id":"c5-76"},{"t":"nar","x":"门关上。她摊开日志，写："},{"t":"label","id":"c5-77"},{"t":"edict","x":"阿健：病。（她把「病」字描了三遍，描得纸都洇了）……朕的棋盘上，有一颗子，朕看不懂。看不懂的东西，先放着。放着放着——"},{"t":"label","id":"c5-78"},{"t":"nar","x":"她没写完。通讯里，糖饼的声音插进来："},{"t":"label","id":"c5-79"},{"t":"say","c":"tang","x":"陛下，计数更新。两颗宝石的归属，已经定了。按您的吩咐，归属定下两颗，该您出面了。"},{"t":"label","id":"c5-80"},{"t":"choice","q":"两颗宝石定了归属。她要亲自给吸蚊一个警告，怎么出面？","o":[{"x":"全校广播，用她自己的声音","goto":"c5-81"},{"x":"亲自去吸蚊面前，用学姐的脸","goto":"c5-82"}]},{"t":"label","id":"c5-81"},{"t":"nar","x":"广播响起。她的声音传遍每一间教室："},{"t":"xvar","kind":"say","c":"qin","chan":"广播","vk":"score","vars":{"lead":"同学，夜里不要乱跑。捡到不属于自己的东西，要交到学生会来。已经交上来的，朕——我，都记着账呢。","trail":"同学，夜里不要乱跑。捡到不属于自己的东西，要交到学生会来。（顿了顿）朕——我，等着。"}},{"t":"jump","to":"c5-83"},{"t":"label","id":"c5-82"},{"t":"fx","ctrl":-1},{"t":"nar","x":"她去了。走廊尽头，吸蚊看见她，脚步顿了一下——然后，广播里恰好传来阿健「不小心」碰倒话筒的动静，吸蚊趁那一秒，拐进了楼梯间。她站在空走廊里，第一次意识到：朕的棋盘上，看不懂的子，不止一颗。"},{"t":"jump","to":"c5-83"},{"t":"label","id":"c5-83"},{"t":"nar","x":"回到广播室，她把宝石图推到一边，调出嘉豪那晚的监控残影，一帧一帧，又看了一遍。"},{"t":"label","id":"c5-84"},{"t":"nar","x":"课本挡着脸。左手挥手。走路的步态，像逛自家后院。"},{"t":"label","id":"c5-85"},{"t":"say","c":"qin","x":"（她对着屏幕，轻声）你到底在哪儿呢。朕的学校就这么大——","inner":1},{"t":"label","id":"c5-86"},{"t":"nar","x":"屏幕的角落里，监控时间戳跳了一下。她眨了眨眼，再看，已经恢复正常了。"},{"t":"label","id":"c5-87"},{"t":"say","c":"qin","x":"（……错觉。一定是错觉。）","inner":1},{"t":"label","id":"c5-88"},{"t":"label","id":"c6-01"},{"t":"bg","img":"assets/scenes/tangbing-too-proper.webp"},{"t":"bgm","track":"tension"},{"t":"chapter","id":"c6"},{"t":"nar","x":"第三颗，蓝的，在机房。守它的，是糖饼本人。"},{"t":"label","id":"c6-02"},{"t":"nar","x":"这是她特意安排的：糖饼暴露之后无处可去，机房就是他的流放地。流放地里锁着一颗宝石——她当时想，废子守废地，正好。"},{"t":"label","id":"c6-03"},{"t":"nar","x":"监控里，吸蚊已经在往机房走了。服务器柜上那个密码锁，屏幕亮着一行字："},{"t":"label","id":"c6-04"},{"t":"nar","x":"「我最常说的话是？」"},{"t":"label","id":"c6-05"},{"t":"say","c":"tang","x":"陛下，她在路上。柜子的锁，是真的那个我设的。他这个人，设密码只会用自己的口头禅，六个字，一字不多一字不少。","chan":"通讯，小声"},{"t":"label","id":"c6-06"},{"t":"say","c":"qin","x":"你知道是哪六个字吗？"},{"t":"label","id":"c6-07"},{"t":"nar","x":"通讯那头，沉默了很久。"},{"t":"label","id":"c6-08"},{"t":"say","c":"tang","x":"陛下，我要是知道，我就是他了。","chan":"通讯"},{"t":"label","id":"c6-09"},{"t":"choice","q":"吸蚊还有三分钟到机房。柜子、锁、和一个说不出密码的守柜人，怎么处置？","o":[{"x":"命糖饼抓紧试：把他能想到的客气话都试一遍，赶在吸蚊到之前打开","goto":"c6-10"},{"x":"远程锁门：吸蚊一进机房就把门锁死，连人带宝石一起关在里面","goto":"c6-11"},{"x":"拆柜：命阿给带工具过去，赶在她到之前把柜门铰链卸了，直接取宝","goto":"c6-12"}]},{"t":"label","id":"c6-10"},{"t":"nar","x":"糖饼试了四十多组。「竭诚为您服务」「请您稍等片刻」「这就为您处理」——锁纹丝不动，屏幕上的字冷冰冰地亮着：密码错误。第四十一组还没输完，机房的门开了，吸蚊站在门口，看着满头大汗的糖饼，和那把锁。"},{"t":"jump","to":"c6-13"},{"t":"label","id":"c6-11"},{"t":"nar","x":"门锁了。吸蚊回头看了一眼，反手把服务器柜的门合上，抱着胳膊等——她在等九哥从通风口那头把门撬开（那位，全校的门都关不住她）。门开的时候，糖饼站在原地，端端正正，又鞠了一躬。这一锁，锁了个寂寞，还把机房的脸丢尽了。"},{"t":"jump","to":"c6-13"},{"t":"label","id":"c6-12"},{"t":"nar","x":"阿给到的时候，糖饼抱着扳手，脸都白了：糖饼：陛下！这是精密设备！铰链是进口的！秦始皇（通讯）：拆。柜子，朕赔。宝石，拿回来。阿给卸铰链的手法很糙，糙得糖饼全程闭着眼——但糙有糙的好处：快。吸蚊推开机房门的时候，柜门靠在墙边，柜子里空空的，只剩一根被剪断的扎带。"},{"t":"jump","to":"c6-15"},{"t":"label","id":"c6-13"},{"t":"nar","x":"监控里，吸蚊忽然笑了。她低头，慢慢地，一个字一个字地往锁里输。锁开了。糖饼站在旁边，像一个称职的客服，目送客户离店。"},{"t":"label","id":"c6-14"},{"t":"fx","gem":"blue","win":2},{"t":"edict","x":"糖饼：词库缺二字。（她写得很慢）复制之时，朕嫌他话多，亲手删的。（顿住）……这一颗，是朕自己送的。"},{"t":"jump","to":"c6-16"},{"t":"label","id":"c6-15"},{"t":"fx","gem":"blue","win":1},{"t":"nar","x":"阿给把蓝宝石送回来的时候，糖饼跟在他后头，捧着那副卸下来的铰链，像捧着谁的遗物。秦始皇（诏书）：蓝：入库。柜钱，从嘉豪的账上扣。（顿了顿）……他最好这辈子，别让朕逮着。"},{"t":"label","id":"c6-16"},{"t":"bg","img":"assets/scenes/school-bus-interior.webp"},{"t":"nar","x":"第四颗，绿的，在校车那边——或者说，在九哥身上。"},{"t":"label","id":"c6-17"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"cond","vk":"gem","gem":"green","is":1,"elseTo":"c6-22"},{"t":"nar","x":"那颗绿的，早在九哥第一次敲广播室门的时候，就进了她的抽屉。这一段没有争夺。有的只是九哥——她又来了，这次是来交第四份走散报告的，顺便问一句："},{"t":"label","id":"c6-18"},{"t":"say","c":"jiuge","x":"学姐，上次我登记的那个亮石头，有人来认领没？没人认领的话，能不能给我？我拿创可贴跟它换——我发现它垫在包里，背着舒服。"},{"t":"label","id":"c6-19"},{"t":"say","c":"qin","x":"（头也不抬）无主失物，学生会保管。创可贴你自己留着。（她拉开抽屉看了一眼，绿的，好好地躺在里面）……你那个包，今晚没别的东西硌你了吧？","inner":1},{"t":"label","id":"c6-20"},{"t":"say","c":"jiuge","x":"没了！学姐你人真好，连我的包都关心——哎我走错了，这边是窗户。"},{"t":"label","id":"c6-21"},{"t":"nar","x":"她看着九哥从窗户那条路自己绕回来，出门，往右走，又折回来往左。抽屉合上，锁好。"},{"t":"jump","to":"c6-32"},{"t":"label","id":"c6-22"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"say","c":"tang","x":"陛下，九哥的信号，在校车附近消失了十一次。第十一次回来的时候，她在车上翻包。嘉豪的字条，迟早把吸蚊也引过去。留给我们的时间，不多了。"},{"t":"label","id":"c6-23"},{"t":"nar","x":"记录仪画面：九哥在校车上翻自己的背包，翻出一颗发亮的东西，看了看，说了句什么，又塞回侧兜，垫了一张创可贴在旁边——怕它把包磨坏。"},{"t":"label","id":"c6-24"},{"t":"nar","x":"口型放大，糖饼配上字幕："},{"t":"label","id":"c6-25"},{"t":"say","c":"jiuge","x":"谁的弹珠，掉我包里了。先收着，万一里扣受伤了，还能……哦不对，这是石头。石头能干嘛。算了，收着吧。","chan":"记录仪"},{"t":"label","id":"c6-26"},{"t":"choice","q":"九哥和她的包，是全校最难预测的移动靶。这颗绿的，怎么拿？","o":[{"x":"派阿给去校车棚堵她，当面收缴","goto":"c6-27"},{"x":"派子子守在校车上，等她上车时取","goto":"c6-28"},{"x":"广播招领：以学生会名义广播失物招领，请九哥携包到广播室登记","goto":"c6-29"}]},{"t":"label","id":"c6-27"},{"t":"nar","x":"阿给在车棚里等了四十分钟。九哥来了三趟：第一趟，她从车尾上，第二趟，她从车头下，第三趟，她趴在车窗上问阿给：「同学，你也在等车吗？这车不开的。」——阿给回来的时候，宝石没拿到，先学会了校车的两条逃生通道。"},{"t":"jump","to":"c6-31"},{"t":"label","id":"c6-28"},{"t":"nar","x":"子子在校车上守了整晚。九哥上车的时候，她正要开口，九哥先说话了：「同学，你也是迷路的吗？这车去广播室吗？」子子陪她坐了两站「不存在的站」，下车的时候，九哥的包还在她自己背上，子子手里多了一张九哥塞给她的、画着路线的纸。"},{"t":"jump","to":"c6-31"},{"t":"label","id":"c6-29"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"nar","x":"广播响起，是学生会值班老师的口吻，公事公办：秦始皇（广播）：失物招领。九哥同学，你有一件失物待登记，请携包到广播室。重复一遍，请携包到广播室。十一分钟后，敲门声响了，三下，很客气。九哥站在门口，包已经打开了：「学姐！我来登记！是不是我丢的那个亮石头？它可硌人了——」"},{"t":"label","id":"c6-30"},{"t":"fx","gem":"green","win":1},{"t":"nar","x":"登记本上，她一笔一划：秦始皇：失物：绿色石子一枚。已由失主……（她顿住，把「失主」划掉）已由学生会收存。（她把宝石锁进抽屉）对付九哥，不能追，不能堵。得让她自己，迷进你的门里来。"},{"t":"jump","to":"c6-32"},{"t":"label","id":"c6-31"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"fx","gem":"green","win":2},{"t":"nar","x":"计数跳的那一刻，她没有说话。糖饼说，吸蚊是在校车上找到九哥的。九哥把石头递过去的时候，还说了句「小心点，有点硌手」。"},{"t":"label","id":"c6-32"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"nar","x":"四颗宝石的归属，定了。她打开全校广播，报了一个数字。"},{"t":"label","id":"c6-33"},{"t":"xvar","kind":"nar","vk":"score","vars":{"lead":"那个数字，是她手里宝石的颗数。报得很慢，很清楚，像点名。","trail":"那个数字，是吸蚊手里宝石的颗数。报得也很慢，很清楚——像给自己听的。"}},{"t":"label","id":"c6-34"},{"t":"nar","x":"广播关了。走廊里，吸蚊一行人站住了几秒——糖饼说，那是今晚全校最安静的几秒。"},{"t":"label","id":"c6-35"},{"t":"nar","x":"第五颗的消息，来得最气人。它在广播室。"},{"t":"label","id":"c6-36"},{"t":"nar","x":"准确地说，在广播室的门框里。密封条下面。"},{"t":"label","id":"c6-37"},{"t":"say","c":"tang","x":"陛下，臣把第四章那晚的门口回放，又核了一遍。宋屙博顶门之前，在门框边上蹲过。臣先前以为他是扶门框——（顿了顿）臣错了。密封条上，有新划痕。是藏东西的人，才会留下的划痕。"},{"t":"label","id":"c6-38"},{"t":"say","c":"qin","x":"（顶门那一夜。他把宝石，藏在了全校最危险的地方：朕的门口。）（她慢慢抬起头，看着自己每天进出的那扇门）……他怕被人抢走。他想，灯下黑。","inner":1},{"t":"label","id":"c6-39"},{"t":"say","c":"tang","x":"陛下，他们今晚会回来取。吸蚊、宋屙博，还有阿健。怎么处置，请您示下。"},{"t":"label","id":"c6-40"},{"t":"choice","q":"宝石就在她自己的门框里，吸蚊一行人已经在往这边走。","o":[{"x":"立刻起身，亲手拆开密封条，把宝石取出来","goto":"c6-41"},{"x":"派阿给守在门口，等他们伸手时瓮中捉鳖","goto":"c6-43"},{"x":"按兵不动，装作不知，等他们取走时录像留证，再秋后算账","goto":"c6-43","setflag":"menkuang3"}]},{"t":"label","id":"c6-41"},{"t":"nar","x":"她站起来，走到门口，伸手探进密封条。橡胶是凉的，往里，第二寸，她的指尖碰到了一个硬硬的、温热的棱角——它在这扇门里，陪她进进出出，过了整整一夜。"},{"t":"label","id":"c6-42"},{"t":"fx","gem":"yellow","win":1},{"t":"edict","x":"黄：入库。（她把宝石攥在手心，站在自己的门口，半天没动）宋屙博。（顿了顿）……这一颗，是朕亲手拿的。也只有这一颗，只能朕亲手拿。"},{"t":"jump","to":"c6-45"},{"t":"label","id":"c6-43"},{"t":"nar","x":"门口机位：宋屙博把手伸进门框的密封条，整个人抖得像风里的塑料袋。阿给从走廊那头冲过来，伸手去抓他的后领——就在这时，阿健身边的立式指示牌，倒了。倒得不早不晚，正好横在阿给脚下。阿给一个趔趄，扶墙才站稳。就这两秒，宋屙博的手从密封条里抽了出来，攥着一颗黄色的光。"},{"t":"label","id":"c6-44"},{"t":"cond","vk":"flag","flag":"menkuang3","elseTo":"c6-44"},{"t":"nar","x":"她「按兵不动」的工夫，被一通南门基站的电话叫出了门——回来时，密封条是空的。"},{"t":"fx","gem":"yellow","win":2},{"t":"say","c":"agei","x":"阿健！那牌子怎么回事！阿健（机位音）：风、风吹的吧给哥——咳、咳、咳！秦始皇盯着屏幕里那块倒下的指示牌，看了很久。广播室里没有风。秦始皇（诏书）：阿健。（只写了名字，后面空着。她拿着笔，悬了很久，最后把那一页撕了。）她把撕下来的那页，折好，放进了自己的口袋。秦始皇：（……朕的棋下到这一步，有些事，知道了，也不能说。说了，棋就散了。）（她抬起头）最后一颗了。高玩那边，怎么样？","chan":"机位音"},{"t":"label","id":"c6-45"},{"t":"say","c":"tang","x":"高玩在广播室门外，陛下。她说，她想见您。很平静——是今晚最平静的一次。"},{"t":"label","id":"c6-46"},{"t":"nar","x":"高玩进来的时候，没有抱彩球。她两手空空，眼睛还是肿的，但站得很直。"},{"t":"label","id":"c6-47"},{"t":"say","c":"gaowan","x":"陛下，我是来辞行的。我要去体育馆。"},{"t":"label","id":"c6-48"},{"t":"say","c":"qin","x":"去干什么？"},{"t":"label","id":"c6-49"},{"t":"say","c":"gaowan","x":"等他。他要是回来，一定会先去体育馆。全校都知道。（笑了一下）我手里这颗石头，是他留给我的。我以前以为，这是他留给我的念想。今天我才想明白——念想，是留给活人的。他要是回来，就得有路。这颗石头，就是他的路。"},{"t":"label","id":"c6-50"},{"t":"say","c":"qin","x":"你想把它给吸蚊。"},{"t":"label","id":"c6-51"},{"t":"say","c":"gaowan","x":"我想把它，给他。"},{"t":"label","id":"c6-52"},{"t":"choice","q":"最后一颗。高玩要自己送出门。糖饼的路线图上写着「体育馆」——错的。它从来不在体育馆，它在高玩的手心里。","o":[{"x":"命阿给在体育馆门口拦下她，强行收回宝石","goto":"c6-53"},{"x":"放行。什么都不做。","goto":"c6-54"},{"x":"亲自谈：告诉她，凑齐六颗，朕就能重启这一晚——他就能回来。这颗，是拼图的一块","goto":"c6-55"}]},{"t":"label","id":"c6-53"},{"t":"fx","ctrl":-1},{"t":"nar","x":"阿给在体育馆门口拦住了她。高玩没有吵，也没有闹，她只是把手摊开——掌心空空。石头在她的另一只手里，刚才擦身而过的时候，已经塞给了来看热闹的九哥，九哥又「迷路」到了吸蚊那边。拦得住人，拦不住一颗铁了心的石头。"},{"t":"jump","to":"c6-60"},{"t":"label","id":"c6-54"},{"t":"nar","x":"她没有下令。她坐在广播室里，看着监控，看高玩一步一步走进体育馆，走得比赴宴还体面。"},{"t":"jump","to":"c6-60"},{"t":"label","id":"c6-55"},{"t":"nar","x":"她站起来，走到高玩面前。她这一晚上，下过几十道令，这是第一道，她不用诏书的口气说。"},{"t":"label","id":"c6-56"},{"t":"say","c":"qin","x":"高玩。朕跟你说一句实话——今晚唯一的一句。宝石齐了，手套就是活的。活的，就能重启。重启了，他就能回来。（顿了顿）朕现在，还差你手里这一颗。你把它给吸蚊，他就是别人的路。你把它给朕——他就是自己回家的路。"},{"t":"label","id":"c6-57"},{"t":"say","c":"gaowan","x":"（盯着她看了很久）你要是骗我呢？"},{"t":"label","id":"c6-58"},{"t":"say","c":"qin","x":"朕不骗人。（顿了顿）朕只是，很少把话说全。这一句，说全了。"},{"t":"label","id":"c6-59"},{"t":"fx","gem":"orange","win":1},{"t":"nar","x":"高玩把石头放进她手心的时候，手是抖的。高玩：你要是骗我，我做鬼也不放过你。秦始皇：（把宝石收好，声音很轻）……朕知道。她转身回座位的时候，糖饼小声问：陛下，刚才那句「重启」，是真的吗？她没有回答。她只是在诏书上写：秦始皇（诏书）：橙：入库。（添了一行，添完没有划）欠高玩的，朕记下了。"},{"t":"jump","to":"c6-61"},{"t":"label","id":"c6-60"},{"t":"fx","gem":"orange","win":2},{"t":"nar","x":"体育馆的机位里，吸蚊说了很久的话。高玩听着，哭了，笑了，最后摊开手。橙色的光，落进吸蚊手里。秦始皇（诏书）：高玩：宝石，交出。（她写完，笔停了停，在下面添了一行，添完又划掉，只隐约看得出几个字：……不是抢不过……）秦始皇：一颗宝石，换她离场。值。（她说得很快，像说给自己听的）"},{"t":"label","id":"c6-61"},{"t":"bgm","track":"broadcast"},{"t":"nar","x":"六颗。全定了。她打开广播，十秒钟，什么都没说。"},{"t":"label","id":"c6-62"},{"t":"nar","x":"全校都听见了那十秒的电流声。"},{"t":"label","id":"c6-63"},{"t":"say","c":"tang","x":"陛下，您刚才……是忘了开麦吗？"},{"t":"label","id":"c6-64"},{"t":"xvar","kind":"say","c":"qin","vk":"full","vars":{"full":"朕在数。数朕的江山，一块一块，回到朕手里的声音。","notfull":"朕在想，响指的声音，有多大。"}},{"t":"label","id":"c6-65"},{"t":"nar","x":"她站起来，回到自己的座位，忽然发现桌角多了一样东西。"},{"t":"label","id":"c6-66"},{"t":"nar","x":"一张字条。压在她的朱笔下面。字迹潦草，写得跟狗爬一样。"},{"t":"label","id":"c6-67"},{"t":"say","c":"jiahao","x":"「找了我一晚上了？累不？你的椅子我坐了一会儿，挺舒服。宝石的事别上火——手套我替你试过了，没宝石也能戴，就是不亮。挂科不可怕，可怕的是没补考。共勉。」","chan":"字条"},{"t":"label","id":"c6-68"},{"t":"nar","x":"落款是：「一个从不迟到的好学生。」后面还画了一个笑脸，画得很难看。"},{"t":"label","id":"c6-69"},{"t":"nar","x":"广播室的门，今晚锁了三道。糖饼在对面坐着。监控墙，一帧都没拍到有人进来。"},{"t":"label","id":"c6-70"},{"t":"nar","x":"她捏着那张字条，站了很久。然后，她笑了。笑得糖饼把三段式汇报都忘了。"},{"t":"label","id":"c6-71"},{"t":"say","c":"qin","x":"传令。"},{"t":"label","id":"c6-72"},{"t":"say","c":"tang","x":"陛下请讲——"},{"t":"label","id":"c6-73"},{"t":"xvar","kind":"nar","vk":"full","vars":{"full":"她把字条折好，放进诏书的最后一页，起身——","notfull":"她把字条折好，放进诏书的最后一页——"}},{"t":"xvar","kind":"say","c":"qin","vk":"full","vars":{"full":"全校，进入终局。手套在男生宿舍，朕亲自去取。","notfull":"全校，进入终局。她要响指，朕就陪她响。在那之前——先把朕的江山，守住。"}},{"t":"cond","vk":"full","to":"win-01","elseTo":"fin-01"},{"t":"label","id":"c6-74"},{"t":"label","id":"win-01"},{"t":"bgm","track":"title"},{"t":"chapter","id":"win"},{"t":"nar","x":"六颗宝石，在她的抽屉里，排成一排。"},{"t":"label","id":"win-02"},{"t":"nar","x":"她站起来，把袖章摘了，又戴上。想了想，又摘了。"},{"t":"label","id":"win-03"},{"t":"say","c":"qin","x":"糖饼。朕出去一趟。广播室，你看着。"},{"t":"label","id":"win-04"},{"t":"say","c":"tang","x":"陛下，这么晚了，您去哪儿？需要臣派人——"},{"t":"label","id":"win-05"},{"t":"say","c":"qin","x":"男生宿舍。取一件，朕的东西。"},{"t":"label","id":"win-06"},{"t":"nar","x":"走廊的灯在她头顶一盏一盏地闪。这个世界已经不太稳了，门牌上的字翻来覆去，像在犹豫要不要提前下班。她走得很稳。"},{"t":"label","id":"win-07"},{"t":"bg","img":"assets/scenes/xiwen-gauntlet-dorm.webp"},{"t":"nar","x":"男生宿舍。那间柜子，就是嘉豪藏东西的柜子。柜门上贴着一张便利贴，字迹潦草："},{"t":"label","id":"win-08"},{"t":"say","c":"jiahao","x":"「放这儿了。保管费就免了。——一个从不迟到的好学生。」","chan":"便利贴"},{"t":"label","id":"win-09"},{"t":"nar","x":"她把便利贴揭下来，看了两秒，折好，收进口袋——和那页撕下来的日志，放在一起。"},{"t":"label","id":"win-10"},{"t":"nar","x":"柜子里，手套躺在最底层，压在一件叠好的校服上面。六个宝石槽，空着，干净得像六张等着填的表。"},{"t":"label","id":"win-11"},{"t":"say","c":"qin","x":"（找到了。）（她把手套捧起来）……你倒是会挑地方。藏在男生宿舍——朕的学生会，搜遍全校，也搜不到这儿来。","inner":1},{"t":"label","id":"win-12"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"nar","x":"回到广播室，她先去了设备间门口。"},{"t":"label","id":"win-13"},{"t":"say","c":"didi","x":"姓秦的？！你又想干嘛！我告诉你，《出师表》我背到第三段了，你别想——","chan":"隔墙"},{"t":"label","id":"win-14"},{"t":"say","c":"qin","x":"门，朕给你开。"},{"t":"label","id":"win-15"},{"t":"nar","x":"锁开了。哋哋抱着他的小本本，站在门口，愣了三秒，撒腿就跑，边跑边喊："},{"t":"label","id":"win-16"},{"t":"say","c":"didi","x":"姐——！姓秦的疯了——！她把我放了——！","chan":"远去"},{"t":"label","id":"win-17"},{"t":"say","c":"qin","x":"（看着他的背影）去吧。告诉你姐——（顿了顿）……算了。什么都不用告诉。","inner":1},{"t":"label","id":"win-18"},{"t":"nar","x":"她坐回广播话筒前，打开了全校广播。这一次，她的声音传遍每一间教室、每一条走廊、体育馆的每一个角落："},{"t":"label","id":"win-19"},{"t":"say","c":"qin","x":"各单位都有。今夜的实验，到此为止。（顿了顿）各就各位。回家了。","chan":"广播"},{"t":"label","id":"win-20"},{"t":"nar","x":"体育馆的机位里，高玩抬起头。她听懂了那句「回家」是什么意思——或者说，她选择相信。她把那颗借过的球，端端正正摆回了球筐的最上层。"},{"t":"label","id":"win-21"},{"t":"nar","x":"然后，她摊开日志，写这一夜的最后一份报告。写得格外慢。一笔一划，没有一个划改——这一晚上所有的涂黑、重写、撕页，都不在这一份里。"},{"t":"label","id":"win-22"},{"t":"edict","x":"渗透实验第一次实测，全记录：一、世界初成，运转如常。二、哋哋扣押，吸蚊入局。三、子子、糖饼相继暴露，皆因复制之瑕——瑕在朕，不在子。四、里扣之死，非朕本意，账记嘉豪。五、高玩失控，情之一字，复制得出，管不住。六、宝石六颗——"},{"t":"label","id":"win-23"},{"t":"edict","x":"（她停笔，把抽屉里的六颗宝石一颗一颗摆在报告旁边，摆成一排）——尽数回收。手套，已满。"},{"t":"label","id":"win-24"},{"t":"edict","x":"结论：此局，胜。败处已明，胜处亦明。棋谱留存，以备再战。"},{"t":"label","id":"win-25"},{"t":"edict","x":"附：阿健此子，虽多小疾——咳有奇功，掐手心是紧张，泼茶水是手滑，钥匙在他手里过过，也没出过事。瑕不掩瑜，堪用。（她写完，点了点头）朕的臣子，还是有几个省心的。"},{"t":"label","id":"win-26"},{"t":"nar","x":"写完，她从抽屉里取出印玺。"},{"t":"label","id":"win-27"},{"t":"nar","x":"那方印玺，是胡萝卜刻的。真正的玉玺要定制，要等三天——她的江山是连夜赶出来的，印，也只好连夜刻。"},{"t":"label","id":"win-28"},{"t":"nar","x":"她哈了口气，把印端端正正地盖在报告的末尾。印文四个字，刻得歪歪扭扭："},{"t":"label","id":"win-29"},{"t":"nar","x":"「既寿永昌。」"},{"t":"label","id":"win-30"},{"t":"nar","x":"她把报告收进最里面的抽屉，锁好。嘉豪的两张字条和那张便利贴，她想了想，也夹了进去，压在报告上面。"},{"t":"label","id":"win-31"},{"t":"bgm","track":"sacred"},{"t":"nar","x":"然后，她戴上手套。"},{"t":"label","id":"win-32"},{"t":"nar","x":"紫、红、蓝、绿、黄、橙。六颗宝石，一颗一颗，按进槽里。每按进一颗，窗外就有一块门牌，轻轻地翻回了正面，像在远处先行排练。"},{"t":"label","id":"win-33"},{"t":"nar","x":"最后一颗按进去的时候，她抬起手，看了看自己的手心。"},{"t":"label","id":"win-34"},{"t":"say","c":"qin","x":"（数据，收回来了。种子，送出去了。这个世界——）（她笑了一下）……该还回去了。","inner":1},{"t":"label","id":"win-35"},{"t":"bg","img":"assets/scenes/qin-snap.webp"},{"t":"nar","x":"响指响了。"},{"t":"label","id":"win-36"},{"t":"nar","x":"声音不大。是她自己的。世界从广播室开始变白——走廊的钟停了，然后顺着走了第一格。门牌上的字，一块一块，翻回正面。设备间的门敞着，食堂的灯亮着，一切都在回到它们本来的位置上。"},{"t":"label","id":"win-37"},{"t":"nar","x":"白光漫过体育馆的时候，隐隐约约，有个声音从场地中央传过来，闷闷的，像刚睡醒："},{"t":"label","id":"win-38"},{"t":"say","c":"likou","x":"我这是……睡着了？谁把灯开这么亮？","chan":"远，画外"},{"t":"label","id":"win-39"},{"t":"say","c":"qin","x":"（听见了，眼睛没睁）……回来了就好。（顿了顿，对空气，很轻）高玩。朕没骗你。","inner":1},{"t":"label","id":"win-40"},{"t":"bg","img":"assets/scenes/xiwen-school-gate.webp","cls":"dawn"},{"t":"bgm","track":"title"},{"t":"nar","x":"清晨。校门口。"},{"t":"label","id":"win-41"},{"t":"nar","x":"阳光是正常的阳光，门牌是正的字，卖塔可的摊子支在老位置，排着三分钟的队。她抱着一摞手册，从校门里走出来，跟每一个路过的学生点头，笑容是第二版的：带一点不耐烦的热心。"},{"t":"label","id":"win-42"},{"t":"say","c":"qin","x":"（走到塔可摊前，排到队尾）……来一个。（咬了一口，嚼了嚼）也就那样。（她抱着手册，往教学楼走）渗透这种事——（顿了顿）明天再说。","inner":1},{"t":"label","id":"win-43"},{"t":"egg"},{"t":"nar","x":"看来，世界线出现了错位。"},{"t":"end","id":"win"},{"t":"label","id":"fin-01"},{"t":"bgm","track":"chase"},{"t":"chapter","id":"fin"},{"t":"nar","x":"吸蚊动了。带着哋哋，带着她能带走的宝石，往男生宿舍的方向去了。"},{"t":"label","id":"fin-02"},{"t":"nar","x":"她没有立刻追。她坐回广播室，把诏书摊开，朱笔蘸饱。"},{"t":"label","id":"fin-03"},{"t":"say","c":"qin","x":"朕的江山，朕一道令一道令地守。糖饼，奏折呈上来。快的。"},{"t":"label","id":"fin-04"},{"t":"say","c":"tang","x":"陛下，各单位的请示已经在排队了。臣按紧急程度排了序——第一道，子子的倒影组。"},{"t":"label","id":"fin-05"},{"t":"choice","q":"子子的倒影们占着全校的镜面，请示拦截路线——吸蚊一行正从广播室楼层往下撤，堵哪儿？","o":[{"x":"楼梯间：所有镜面与玻璃门","goto":"fin-06","memo":1},{"x":"水房：洗手池的镜子最多","goto":"fin-07"},{"x":"食堂：后厨的不锈钢台面也能反光","goto":"fin-08"}],"timer":6,"noback":1,"timeout":"fin-07"},{"t":"label","id":"fin-06"},{"t":"nar","x":"朱批落下。楼梯间的玻璃门上，倒影们一个接一个亮起来。吸蚊在楼梯口生生刹住，改道绕了半层楼——第一道拦截，成了。"},{"t":"jump","to":"fin-09"},{"t":"label","id":"fin-07"},{"t":"fx","ctrl":-1},{"t":"nar","x":"朱批落下。水房的镜子全亮了，亮得能开联欢会——吸蚊压根没往水房去。她从楼梯间长驱直下，倒影们在水房里对着水龙头，摆了一晚上的阵。"},{"t":"jump","to":"fin-09"},{"t":"label","id":"fin-08"},{"t":"fx","ctrl":-1},{"t":"nar","x":"朱批落下。食堂的不锈钢台面泛起幽光。吸蚊的路线离食堂有四层楼。这一道令，批给了空气。"},{"t":"jump","to":"fin-09"},{"t":"label","id":"fin-09"},{"t":"choice","q":"值守组请示——放学铃的排期表在他们手里，要不要提前把第三遍铃摇了，造出声势，逼吸蚊提前出门？","o":[{"x":"准：提前摇，越乱越好","goto":"fin-10"},{"x":"不准：一遍都不许提前。铃是朕的钟点，响在朕的手里","goto":"fin-11","memo":1},{"x":"只摇第一遍，吓吓她","goto":"fin-12"}],"timer":6,"noback":1,"timeout":"fin-10"},{"t":"label","id":"fin-10"},{"t":"fx","ctrl":-1},{"t":"nar","x":"第三遍铃一响，吸蚊的眼睛都亮了——手册第 13 条写得清清楚楚：第三遍铃响，出校门。她等的就是这一声。值守组亲手把她的出门时辰，送到了她面前。"},{"t":"jump","to":"fin-13"},{"t":"label","id":"fin-11"},{"t":"nar","x":"朱批只有四个字：按时再说。值守组把铃锁进了柜子。没有铃，校门就是一堵墙——吸蚊被迫改道，往宿舍方向压了过去。拦截，成了。"},{"t":"jump","to":"fin-13"},{"t":"label","id":"fin-12"},{"t":"fx","ctrl":-1},{"t":"nar","x":"第一遍铃响了。吸蚊数了数：一遍。她笑了——她知道还有两遍，知道自己还有时间，也知道铃在谁手里慌了。这一声，没吓住她，先泄了朕的底。"},{"t":"jump","to":"fin-13"},{"t":"label","id":"fin-13"},{"t":"choice","q":"阿给请示追击方向——吸蚊拐过图书馆路口，左边是校门，右边是宿舍区，追哪边？","o":[{"x":"校门：她要逃，肯定奔大门","goto":"fin-14"},{"x":"男生宿舍：她要的不是门，是手套","goto":"fin-15","memo":1},{"x":"分兵：两边都堵","goto":"fin-16"}],"timer":6,"noback":1,"timeout":"fin-14"},{"t":"label","id":"fin-14"},{"t":"fx","ctrl":-1},{"t":"nar","x":"阿给带人扑向校门，扑了个空。吸蚊贴着图书馆的后墙，拐进了宿舍区——她要的从来不是门。她要的是那只手套，是嘉豪给她留的、朕的江山唯一的钥匙。"},{"t":"jump","to":"fin-17"},{"t":"label","id":"fin-15"},{"t":"nar","x":"朱批落字：宿舍。阿给带人压进宿舍区，脚步声在楼道里滚成一片。吸蚊被逼得贴墙根走，慢了整整一拍——拦截，成了。"},{"t":"jump","to":"fin-17"},{"t":"label","id":"fin-16"},{"t":"fx","ctrl":-1},{"t":"nar","x":"分兵的令下到一半，她自己就知道错了：今晚能用的人，只剩阿给一队。分，则两边都是空架子。阿给在通讯里吼：「陛下，到底哪边？！」——吸蚊已经进了宿舍楼了。"},{"t":"jump","to":"fin-17"},{"t":"label","id":"fin-17"},{"t":"choice","q":"高玩请战——她说她要去男生宿舍门口，「接他」。准，还是不准？","o":[{"x":"不准：派她去守校门，那边缺人","goto":"fin-18"},{"x":"准：让她去。她要接的人不在了，可她站的地方，是吸蚊的必经之路","goto":"fin-19","memo":1},{"x":"不理：当没看见这道奏折","goto":"fin-20"}],"timer":6,"noback":1,"timeout":"fin-20"},{"t":"label","id":"fin-18"},{"t":"fx","ctrl":-1},{"t":"nar","x":"高玩没有去校门。她把请战的回执撕了，自己往宿舍去了——只是这一耽搁，她晚到了三分钟，宿舍门口那道「无意的拦截」，没能成形。"},{"t":"jump","to":"fin-21"},{"t":"label","id":"fin-19"},{"t":"nar","x":"朱批：准。高玩抱着那颗球，站到了宿舍门口，像一尊谁也搬不动的门神。吸蚊远远看见她，脚步慢了下来——有些人，你可以绕开；有些人，你绕不开。"},{"t":"jump","to":"fin-21"},{"t":"label","id":"fin-20"},{"t":"fx","ctrl":-1},{"t":"nar","x":"奏折压在案头，无人批复。高玩在原地等了两分钟，自己走了。等她走到宿舍门口，黄花菜都凉了。"},{"t":"jump","to":"fin-21"},{"t":"label","id":"fin-21"},{"t":"nar","x":"四道奏折批完。她放下朱笔，站起来。"},{"t":"label","id":"fin-22"},{"t":"say","c":"qin","x":"剩下的路，朕自己走。"},{"t":"label","id":"fin-23"},{"t":"nar","x":"她推开广播室的门。走廊的灯一盏一盏在她身后亮起来，又一盏一盏灭掉——这个世界在她脚下，已经没有开始时那么稳了。"},{"t":"label","id":"fin-24"},{"t":"nar","x":"男生宿舍的门，在走廊尽头，被吸蚊反手关上。"},{"t":"label","id":"fin-25"},{"t":"nar","x":"门里，是那只空了一晚上的手套，和吸蚊能凑齐的宝石。"},{"t":"label","id":"fin-26"},{"t":"nar","x":"门外，是她。她抬起手，落在门板上，没有敲。"},{"t":"label","id":"fin-27"},{"t":"say","c":"qin","x":"（朕的江山，是从这扇门里开始丢的。也合该，在这扇门前，讨一个说法。）","inner":1},{"t":"label","id":"fin-28"},{"t":"route"},{"t":"label","id":"eA-01"},{"t":"bg","img":"assets/scenes/xiwen-gauntlet-dorm.webp"},{"t":"bgm","track":"title"},{"t":"nar","x":"门里，响指响了。"},{"t":"label","id":"eA-02"},{"t":"nar","x":"声音不大。像一颗石子，落进一整夜的湖。"},{"t":"label","id":"eA-03"},{"t":"nar","x":"世界从门缝开始变白。走廊的钟停了，然后顺着走了第一格。门牌上的字，一块一块，翻回正面。"},{"t":"label","id":"eA-04"},{"t":"nar","x":"她站在门外，手还落在门板上。门板在她掌心底下，一点一点，变回普通的木头。"},{"t":"label","id":"eA-05"},{"t":"edict","x":"实验场，回收。（笔尖顿住，一个字，洇开了）……朕的江山。"},{"t":"label","id":"eA-06"},{"t":"edict","x":"宝石结算：六颗，尽数在她手里。朕的抽屉，今夜开了六次，空了六次。（她写得很慢）抢了一整晚。一颗，没抢过一个迟到的。"},{"t":"label","id":"eA-07"},{"t":"nar","x":"白光漫过她的时候，她听见门里，里扣的声音，隔着一扇门，闷闷地响起来："},{"t":"label","id":"eA-08"},{"t":"say","c":"likou","x":"我这是……睡着了？谁把灯开这么亮？","chan":"门内，远"},{"t":"label","id":"eA-09"},{"t":"nar","x":"她笑了一下。这一晚上，她第一次笑得不像在下令。"},{"t":"label","id":"eA-10"},{"t":"say","c":"qin","x":"（……回来了。那个替朕的实验死的——回来了。嘉豪那小子，偷走的是宝石，留下的，倒是一条命。）","inner":1},{"t":"label","id":"eA-11"},{"t":"nar","x":"白光漫到广播室那一层的时候，她听见阿健在走廊那头喊了一声「会长——」。声音里全是慌。她闭上眼睛，想：这孩子，临了，还知道喊朕。（她不知道，那一声喊的是吸蚊——让她小心台阶。）"},{"t":"label","id":"eA-12"},{"t":"nar","x":"最后一页诏书上，只剩半句话，写到一半，被白光擦掉了。隐约看得出是——「此局，作——」"},{"t":"egg"},{"t":"nar","x":"看来，世界线出现了错位。"},{"t":"end","id":"eA"},{"t":"label","id":"eB-01"},{"t":"bg","img":"assets/scenes/xiwen-school-gate.webp","cls":"dawn"},{"t":"bgm","track":"explore"},{"t":"nar","x":"第三遍铃，是她亲手摇的。"},{"t":"label","id":"eB-02"},{"t":"nar","x":"按时，按点，分毫不差。她说过，铃是朕的钟点。输，也要输得有钟点。"},{"t":"label","id":"eB-03"},{"t":"nar","x":"校门口，吸蚊护着哋哋，在铃声里冲了出去。门在他们身后合上，像一本书合上了一页。"},{"t":"label","id":"eB-04"},{"t":"nar","x":"她站在楼上的窗后，看着那两个背影消失在真正的夜色里。"},{"t":"label","id":"eB-05"},{"t":"edict","x":"样本：脱逃。实验场：保留。（她写得很工整，工整得像没输过）今夜之败，败在三处：一曰嘉豪，二曰高玩，三曰——"},{"t":"label","id":"eB-06"},{"t":"nar","x":"三曰后面，她停了很久，写了「朕」字，又划掉，改成："},{"t":"label","id":"eB-07"},{"t":"edict","x":"三曰，宋屙博。"},{"t":"label","id":"eB-08"},{"t":"edict","x":"宝石结算：朕手里，还剩着{N}颗。她带走的，凑不成一只手套——没有手套的响指，是打不响的。这一局，没有赢家。（顿了顿，添了一句）除了九哥。她连走散报告，都交齐了。"},{"t":"label","id":"eB-09"},{"t":"nar","x":"她合上日志，望着窗外空荡荡的校门，轻声说："},{"t":"label","id":"eB-10"},{"t":"say","c":"qin","x":"第二夜，朕不犯同样的错。（顿了顿）……除了嘉豪。那小子，朕现在也没想通，他到底是从哪儿进来的。"},{"t":"label","id":"eB-11"},{"t":"nar","x":"她不知道的是，校门口送「伤员」出去的阿健，在门合上之前，不轻不重，咳了三声。三声，是平安的意思。她听见了，只当是那孩子在送行，还在日志的边角添了半句：（诏书）阿健：送行三咳，有始有终。"},{"t":"egg"},{"t":"nar","x":"看来，世界线出现了错位。"},{"t":"end","id":"eB"},{"t":"label","id":"eC-01"},{"t":"bg","img":"assets/scenes/xiwen-handbook-gate-badend.webp"},{"t":"bgm","track":"broadcast"},{"t":"nar","x":"吸蚊去了校长室。"},{"t":"label","id":"eC-02"},{"t":"nar","x":"第 14 条。无处可去时，去校长室，那里最安全。她写的。她自己都不记得，这条后门，最后会走进来一个什么样的人。"},{"t":"label","id":"eC-03"},{"t":"nar","x":"第二天清晨，校门口多了一个发手册的人。"},{"t":"label","id":"eC-04"},{"t":"nar","x":"吸蚊站在那里，笑容标准，手里抱着一摞《学生手册》，对每一个走进来的学生说：欢迎来到本校。"},{"t":"label","id":"eC-05"},{"t":"edict","x":"新任学生会骨干：吸蚊。工作表现：完美。手册发放准确率，百分之百。（写完，她停了停）……就是笑得太标准了。标准得，像朕复制出来的。"},{"t":"label","id":"eC-06"},{"t":"edict","x":"宝石结算：她手里那几颗，进了校长室的抽屉，成了新任骨干的「上缴物品」。朕手里剩的{N}颗，锁在广播室——两边加起来，还是六颗。这个世界没有散，它只是，换了一种方式，留了下来。"},{"t":"label","id":"eC-07"},{"t":"nar","x":"新任骨干的任命书，是她亲自拟的。副手那一栏，她想了想，填了一个名字："},{"t":"label","id":"eC-08"},{"t":"edict","x":"副手：阿健。老实，堪用，跟了朕一整夜，没出过错。（她盖上学生会的章）有他在，吸蚊那边，朕放心。"},{"t":"label","id":"eC-09"},{"t":"nar","x":"她合上日志，起身去给新下属交代今天的章程。走到门口，她回头看了一眼——吸蚊站在晨光里，一遍一遍重复着欢迎词，一字不差。"},{"t":"label","id":"eC-10"},{"t":"say","c":"qin","x":"（朕赢了。朕的江山，多了一个最完美的子民。）","inner":1},{"t":"label","id":"eC-11"},{"t":"say","c":"qin","x":"（……怎么一点，也不热闹。）","inner":1},{"t":"egg"},{"t":"nar","x":"看来，世界线出现了错位。"},{"t":"end","id":"eC"},{"t":"label","id":"eD-01"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"bgm","track":"title"},{"t":"nar","x":"消息是三天之后传回来的。跨过两个世界，传进她的耳朵里，走了点弯路，但一个字没错。"},{"t":"label","id":"eD-02"},{"t":"nar","x":"主世界的那所学校，新学期开学典礼上，有个女生自告奋勇，教全校做中文早操。拱手礼，抱拳，一板一眼。校长站在台下，跟着比划，笑得合不拢嘴。"},{"t":"label","id":"eD-03"},{"t":"nar","x":"广播室里，秦始皇听完汇报，沉默了很久。"},{"t":"label","id":"eD-04"},{"t":"edict","x":"渗透实验，第一次实测报告：样本脱逃，实验场回收。宝石结算：朕抢回{N}颗，余下的，随她去了主世界——（她写到这里，笔停住）——然，种子已下。"},{"t":"label","id":"eD-05"},{"t":"nar","x":"报告的附注里，她还写了一句：此次消息传回，多赖阿健在两边跑腿传话，此子堪用。（她不知道，阿健传的话，一句真的都没有——包括这一句。）"},{"t":"label","id":"eD-06"},{"t":"nar","x":"她提笔，在报告的最后，端端正正，批了一个字。"},{"t":"label","id":"eD-07"},{"t":"edict","x":"准。"},{"t":"label","id":"eD-08"},{"t":"nar","x":"这是她这一晚上，写得最工整的一个字。一个划改都没有。"},{"t":"label","id":"eD-09"},{"t":"say","c":"qin","x":"（江山没了。）（她把报告收进抽屉，锁好）……江山，本来也不是一天打下来的。","inner":1},{"t":"egg"},{"t":"nar","x":"看来，世界线出现了错位。"},{"t":"end","id":"eD"},{"t":"label","id":"eE-01"},{"t":"bg","img":"assets/scenes/didi-broadcast-room.webp"},{"t":"bgm","track":"none"},{"t":"nar","x":"那一夜的世界，是从广播室先乱起来的。"},{"t":"label","id":"eE-02"},{"t":"nar","x":"监控墙的花屏从一台变成三台，走廊的钟开始一会儿正走一会儿倒走，门牌上的字翻来翻去，像在犹豫。"},{"t":"label","id":"eE-03"},{"t":"nar","x":"她面前的诏书写到一半，朱笔停在纸上，洇出一个大红点。"},{"t":"label","id":"eE-04"},{"t":"say","c":"qin","x":"传朕——"},{"t":"label","id":"eE-05"},{"t":"nar","x":"她顿住了。传什么呢。各单位的通讯一个接一个地哑掉，像退潮。"},{"t":"label","id":"eE-06"},{"t":"say","c":"qin","x":"……算了。"},{"t":"label","id":"eE-07"},{"t":"nar","x":"她把诏书推到一边。推得有点远，差点掉下桌子。"},{"t":"label","id":"eE-08"},{"t":"say","c":"qin","x":"不写了。写什么写。嘉豪找不着，宝石丢完了，人也死了一个——我这个实验，从立项那天起就没顺过。"},{"t":"label","id":"eE-09"},{"t":"nar","x":"她说「我」，不说「朕」了。"},{"t":"label","id":"eE-10"},{"t":"nar","x":"隔壁，哋哋还在喊，嗓子都劈了：「姓秦的！你怎么不说话了！你是不是心虚了！」"},{"t":"label","id":"eE-11"},{"t":"say","c":"qin","x":"（冲着墙）你小声点！大半夜的，扰民！","inner":1},{"t":"label","id":"eE-12"},{"t":"say","c":"didi","x":"你还知道扰民？！你把我关起来的时候怎么不说扰民？！","chan":"隔墙"},{"t":"label","id":"eE-13"},{"t":"nar","x":"两个人隔着一堵墙，吵了十分钟的架。吵的内容从渗透大业，一路降级到鸡腿的个数。"},{"t":"label","id":"eE-14"},{"t":"nar","x":"世界在窗外，一块一块地，自己翻了回去。像一个没人管的棋盘，被风掀了。"},{"t":"label","id":"eE-15"},{"t":"nar","x":"最后，她坐在广播室里，面前摊着九哥的三份走散报告。她一份一份地理平，拿学生会的章，一份一份地盖。"},{"t":"label","id":"eE-16"},{"t":"say","c":"qin","x":"……至少这个章，是真的。"},{"t":"label","id":"eE-17"},{"t":"nar","x":"盖完第三份，她趴在桌子上，睡着了。诏书的最后一页被风吹到地上，上面只有半句话："},{"t":"label","id":"eE-18"},{"t":"edict","x":"「朕的棋盘——」","chan":"诏书残页"},{"t":"label","id":"eE-19"},{"t":"edict","x":"烦死了。","chan":"残页背面，另一行小字，笔迹是困的"},{"t":"egg"},{"t":"nar","x":"看来，世界线出现了错位。"},{"t":"end","id":"eE"}];
+</script>
+</body>
+</html>
